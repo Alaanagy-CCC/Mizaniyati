@@ -959,11 +959,11 @@ jobs:
 
                     @Override
                     public void onError(HealthConnectException e) {
-                      a.js("window.__chlSleep&&__chlSleep(null)");
+                      a.js("window.__chlSleep&&__chlSleep(null," + JSONObject.quote(String.valueOf(e.getMessage())) + ")");
                     }
                   });
                 } catch (Exception e) {
-                  a.js("window.__chlSleep&&__chlSleep(null)");
+                  a.js("window.__chlSleep&&__chlSleep(null," + JSONObject.quote(String.valueOf(e)) + ")");
                 }
               }
             }

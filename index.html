@@ -1089,13 +1089,21 @@ function diaryHtml(r){const ev=r.ev||[];
     <textarea class="fin-in" id="chlWord" rows="2" placeholder="دعاء أو كلمة تعبّر عن يومك" aria-label="كلمة اليوم" style="margin:8px 0 0;width:100%;resize:vertical;font:inherit">${esc(r.word||'')}</textarea></div>
     <div class="set-row" style="display:block"><div class="t1">✨ أحداث مميزة اليوم</div><div class="t2">حدث أو اثنان أو ثلاثة</div>${[0,1,2].map(i=>`<input class="fin-in" data-ev="${i}" value="${esc(ev[i]||'')}" placeholder="الحدث ${['الأول','الثاني','الثالث'][i]}" aria-label="الحدث ${i+1}" style="margin:8px 0 0">`).join('')}</div></div>`;
 }
+function slpDiag(){
+  if(!HAS_HEALTH||typeof NB.sleepState!=='function')return '';const ss=NB.sleepState();if(ss===-1)return '';
+  if(ss===0)return `<button class="chl-chip" data-c="health" style="margin-top:8px;white-space:normal;text-align:start">⚠️ رُشد لا يملك إذن قراءة النوم من Health Connect. اضغط لمنحه</button>`;
+  const L=D.cfg.slpLast;if(!L)return '<div class="t2" style="margin-top:4px">⌚ لم تُقرأ جلسات النوم بعد</div>';
+  const t=new Date(L.t).toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'});
+  return L.err!=null?`<div class="t2" style="margin-top:4px;white-space:normal;color:var(--neg,#b3261e)">⌚ آخر قراءة للنوم (${t}) فشلت: ${esc(L.err)}</div>`
+    :`<div class="t2" style="margin-top:4px">⌚ آخر قراءة للنوم (${t}): ${L.n?L.n+' جلسة في آخر الأيام':'لا جلسات نوم في Health Connect'}</div>`;
+}
 function sleepHtml(r){
   const g=gSlp(r.slp),P=[['','الأولى'],['2','الثانية'],['3','الثالثة']],more=!!(r.slpA2||r.slpB2||r.slpA3||r.slpB3);
   const row=([s,n])=>`<div class="t2" style="margin-top:8px">الفترة ${n}: نمت ثم استيقظت</div><div class="slp-row"><input type="time" class="fin-in" id="chlSa${s}" value="${esc(r['slpA'+s]||'')}" aria-label="نمت، الفترة ${n}"><span class="t2">←</span><input type="time" class="fin-in" id="chlSb${s}" value="${esc(r['slpB'+s]||'')}" aria-label="استيقظت، الفترة ${n}"></div>`;
   return `<div class="set-row" style="display:block"><div style="display:flex;align-items:center;gap:10px"><span class="ic">😴</span><span style="flex:1"><span class="t1" style="display:block">النوم</span>${r.slpBad?`<span class="t2" style="display:block;color:var(--neg,#b3261e)">⚠️ المدة المسجلة ${fmtH(r.slpBad)} خارج المعقول، فلا تدخل في التقرير حتى تُصحَّح</span>`:''}<span class="t2">الليلة المنتهية صباح هذا اليوم${r.slpSrc==='m'?' · تسجيل يدوي':r.slpSrc==='w'?' · من الساعة':''}${(+r.slpP||0)>1?` · ${r.slpP} فترات`:''}${r.slpSrc==='m'&&r.slpW!=null?` (الساعة: ${fmtH(r.slpW)})`:''}</span></span><b class="${g?GC[g]:''}">${fmtH(r.slp)}</b></div>
    ${row(P[0])}<details${more?' open':''}><summary class="t2" style="cursor:pointer;margin-top:8px">نوم متقطع؟ أضف فترة ثانية أو ثالثة ▾</summary>${row(P[1])}${row(P[2])}</details>
    ${r.slpM!=null?'<button class="chl-chip" data-c="slpclr" style="margin-top:8px">مسح اليدوي</button>':''}
-   <div class="t2" style="margin-top:4px;white-space:normal">يُجمع مجموع الفترات المكتملة، والتسجيل اليدوي يُقدَّم على بيانات الساعة.</div></div>`;
+   <div class="t2" style="margin-top:4px;white-space:normal">يُجمع مجموع الفترات المكتملة، والتسجيل اليدوي يُقدَّم على بيانات الساعة.</div>${slpDiag()}</div>`;
 }
 function mealsHtml(r){
   const A=api(),tx=A&&A.dayTx?A.dayTx(sel):[],ml=r.ml||{};
@@ -2020,8 +2028,9 @@ function syncHealth(){
   if(!HAS_HEALTH)return;const hs=NB.healthState();if(hs<=0)return;
   const now=Date.now(),first=!D.cfg.hc30,n=first?30:9;NB.readSleep(now-(n+1)*864e5,now);NB.readHealth(n);if(first){D.cfg.hc30=1;save()}
 }
-window.__chlSleep=function(arr){
-  if(!Array.isArray(arr))return;const by={};
+window.__chlSleep=function(arr,err){
+  if(!Array.isArray(arr)){D.cfg.slpLast={t:Date.now(),err:String(err||'تعذّرت القراءة')};save();renderDay();return}
+  D.cfg.slpLast={t:Date.now(),n:arr.length};const by={};
   arr.forEach(x=>{const[s,e,aw]=x;const k=dkey(new Date(e));by[k]=(by[k]||0)+Math.max(0,e-s-(aw||0))});
   Object.keys(by).forEach(k=>{day(k).slp=by[k]});save();renderDay();
 };
