@@ -292,7 +292,7 @@ const dkey=d=>d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
 const kdate=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
 const addD=(k,n)=>{const d=kdate(k);d.setDate(d.getDate()+n);return dkey(d)};
 const today=()=>dkey(new Date());
-const AR=n=>String(n).replace(/\d/g,c=>'٠١٢٣٤٥٦٧٨٩'[c]);
+const AR=n=>String(n);
 const isFri=k=>kdate(k).getDay()===5;
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const money=(v,sign,c)=>(sign&&v<0?'−':sign&&v>0?'+':v<0?'−':'')+fmt(v,c);
@@ -308,7 +308,7 @@ function ptimes(k){const c=S.cfg,d=kdate(k),lat=+c.lat,lon=+c.lon,tz=-d.getTimez
   const asr=t=>{const x=sunP(jd+t).dec;return ang(-dact(1+dt(Math.abs(lat-x))),t)};
   const h={fajr:ang(+c.fa,5/24,1),sunrise:ang(.833,6/24,1),dhuhr:mid(12/24),asr:asr(13/24),maghrib:ang(.833,18/24),isha:ang(+c.ia,18/24)};
   const o={};Object.keys(h).forEach(x=>{const i=PR.findIndex(p=>p[0]===x),m=Math.round((h[x]+tz-lon/15)*60)+(i>=0?(+c.adj[i]||0):0);const t=new Date(d);t.setHours(0,m,0,0);o[x]=t});return o}
-const hm=t=>t.toLocaleTimeString('ar',{hour:'numeric',minute:'2-digit'});
+const hm=t=>t.toLocaleTimeString('ar-u-nu-latn',{hour:'numeric',minute:'2-digit'});
 function blockOf(now,T){if(now<T.fajr)return'isha';if(now<T.dhuhr)return'fajr';if(now<T.asr)return'dhuhr';if(now<T.maghrib)return'asr';if(now<T.isha)return'maghrib';return'isha'}
 
 /* ===== سجل اليوم ===== */
@@ -348,7 +348,7 @@ function drawPad(){const L=pinMode==='unlock'?(S.sec.len||4):(pinMode==='set2'?p
   const bioBtn=pinMode==='unlock'&&S.sec.cred?'<button class="t" data-k="bio" aria-label="البصمة">🫆</button>':pinMode==='set1'&&pinBuf.length>=4?'<button class="t" data-k="ok">تم</button>':'<button class="t" data-k="x">'+(pinMode==='unlock'&&!onPinDone?'':'إلغاء')+'</button>';
   $('pad').innerHTML=[1,2,3,4,5,6,7,8,9].map(n=>`<button data-k="${n}">${n}</button>`).join('')+bioBtn+'<button data-k="0">0</button><button class="t" data-k="del" aria-label="حذف">⌫</button>'}
 function showLock(mode,cb){pinMode=mode;pinBuf='';onPinDone=cb||null;$('lockMsg').textContent='';
-  $('lockT').textContent=mode==='unlock'?(S.cfg.name?`أهلًا ${S.cfg.name}، أدخلي رمزكِ`:'أدخلي رمز الدخول'):mode==='set1'?'اختاري رمزًا من ٤ إلى ٦ أرقام':'أعيدي الرمز للتأكيد';
+  $('lockT').textContent=mode==='unlock'?(S.cfg.name?`أهلًا ${S.cfg.name}، أدخلي رمزكِ`:'أدخلي رمز الدخول'):mode==='set1'?'اختاري رمزًا من 4 إلى 6 أرقام':'أعيدي الرمز للتأكيد';
   $('lock').classList.remove('hidden');drawPad();
   if(mode==='unlock'&&S.sec.cred)setTimeout(tryBio,350)}
 async function tryBio(){if(await bioUnlock())doUnlock()}
@@ -390,15 +390,15 @@ function greet(){const h=new Date().getHours();return h<12?'صباح الخير'
 /* =================== تحدياتي =================== */
 function chlHtml(){
   const r=peek(sel),T=ptimes(sel),now=new Date(),isT=sel===today(),g=kdate(sel);
-  const hij=(()=>{try{return g.toLocaleDateString('ar-SA-u-ca-islamic-umalqura',{day:'numeric',month:'long',year:'numeric'})}catch(e){return''}})();
+  const hij=(()=>{try{return g.toLocaleDateString('ar-SA-u-ca-islamic-umalqura-nu-latn',{day:'numeric',month:'long',year:'numeric'})}catch(e){return''}})();
   const pct=dayPct(r)||0;
   let h=`<div class="top"><div class="mini">🌸</div><div class="hi"><small>${greet()}${fem()?'،':''}</small><b>${fem()||'تحدياتي'}</b></div>${wxChip()}</div>
-  <div class="datebar"><button class="ib" data-nav="-1" aria-label="اليوم السابق">→</button><div class="d"><b>${isT?'اليوم · ':''}${g.toLocaleDateString('ar',{weekday:'long',day:'numeric',month:'long'})}</b><small>${esc(hij)}</small></div><button class="ib" data-nav="1" aria-label="اليوم التالي" ${sel>=today()?'disabled style="opacity:.3"':''}>←</button></div>`;
+  <div class="datebar"><button class="ib" data-nav="-1" aria-label="اليوم السابق">→</button><div class="d"><b>${isT?'اليوم · ':''}${g.toLocaleDateString('ar-u-nu-latn',{weekday:'long',day:'numeric',month:'long'})}</b><small>${esc(hij)}</small></div><button class="ib" data-nav="1" aria-label="اليوم التالي" ${sel>=today()?'disabled style="opacity:.3"':''}>←</button></div>`;
   const wEnd=addD(sel,3)>today()?today():addD(sel,3);h+='<div class="week">';
   for(let i=6;i>=0;i--){const k=addD(wEnd,-i),p=dayPct(S.days[k]),kd=kdate(k);
-    h+=`<button data-go="${k}" class="${k===sel?'sel':''}">${kd.toLocaleDateString('ar',{weekday:'short'})}<b>${AR(kd.getDate())}</b><i style="${p!=null?`background:${p>=80?'var(--sage)':p>=40?'var(--gold)':'var(--rose)'}`:''}"></i></button>`}
+    h+=`<button data-go="${k}" class="${k===sel?'sel':''}">${kd.toLocaleDateString('ar-u-nu-latn',{weekday:'short'})}<b>${AR(kd.getDate())}</b><i style="${p!=null?`background:${p>=80?'var(--sage)':p>=40?'var(--gold)':'var(--rose)'}`:''}"></i></button>`}
   h+='</div>';
-  h+=`<div class="hero"><div class="ring" style="--p:${pct}"><b>${AR(pct)}٪</b></div><div class="m"><b>${pct>=100?'يومٌ مكتمل، بارك الله فيكِ 🌷':pct>=70?'أحسنتِ، قاربتِ التمام':pct>0?'خطوة بعد خطوة 🌱':'ابدئي يومكِ بنيّة طيبة'}</b><small>${dayParts(r).map(([n,a,b])=>`${n} ${AR(a)}/${AR(b)}`).join(' · ')}</small></div></div>`;
+  h+=`<div class="hero"><div class="ring" style="--p:${pct}"><b>${AR(pct)}%</b></div><div class="m"><b>${pct>=100?'يومٌ مكتمل، بارك الله فيكِ 🌷':pct>=70?'أحسنتِ، قاربتِ التمام':pct>0?'خطوة بعد خطوة 🌱':'ابدئي يومكِ بنيّة طيبة'}</b><small>${dayParts(r).map(([n,a,b])=>`${n} ${AR(a)}/${AR(b)}`).join(' · ')}</small></div></div>`;
   if(isT){const nx=PR.find(([p])=>T[p]>now);if(nx){const m=Math.round((T[nx[0]]-now)/60000);h+=`<div class="next"><span>القادمة: <b>${isFri(sel)&&nx[0]==='dhuhr'?'الظهر':nx[1]} ${hm(T[nx[0]])}</b></span><span>بعد ${m>=60?AR(Math.floor(m/60))+' س '+AR(m%60)+' د':AR(m)+' د'}</span></div>`}}
   const st=streak();if(st>=2)h+=`<div class="cheer"><span>🔥</span><div>${DY(st)} متتالية حافظتِ فيها على الصلوات الخمس. استمري!</div></div>`;
   // العذر
@@ -418,10 +418,10 @@ function chlHtml(){
       <div class="manar"><button class="btn o" data-manar="${dz[0]}">📖 اقرئيها في منار</button></div></div>`}
     h+='</section>'});
   const wp=+r.wp||0,wt=wirdT();
-  h+=`<section class="card"><div class="ch"><div class="ic" style="background:var(--goldL)">📖</div><div class="t"><b>وردي من القرآن</b><small>الهدف ${AR(wt)} صفحات يوميًا</small></div><span class="pg">${AR(Math.min(100,Math.round(wp/wt*100)))}٪</span></div>
-    <div class="row"><div class="step"><button class="ib" data-wp="-1" aria-label="أنقصي صفحة">−</button><input id="wpIn" type="number" inputmode="numeric" min="0" value="${wp}" aria-label="عدد الصفحات"><button class="ib" data-wp="1" aria-label="زيدي صفحة">+</button><button class="c sm" data-wp="2">+٢</button><button class="c sm" data-wp="5">+٥</button><button class="c sm" data-wp="10">+١٠</button></div><div class="bar"><i style="width:${Math.min(100,wp/wt*100)}%"></i></div></div></section>`;
+  h+=`<section class="card"><div class="ch"><div class="ic" style="background:var(--goldL)">📖</div><div class="t"><b>وردي من القرآن</b><small>الهدف ${AR(wt)} صفحات يوميًا</small></div><span class="pg">${AR(Math.min(100,Math.round(wp/wt*100)))}%</span></div>
+    <div class="row"><div class="step"><button class="ib" data-wp="-1" aria-label="أنقصي صفحة">−</button><input id="wpIn" type="number" inputmode="numeric" min="0" value="${wp}" aria-label="عدد الصفحات"><button class="ib" data-wp="1" aria-label="زيدي صفحة">+</button><button class="c sm" data-wp="2">+2</button><button class="c sm" data-wp="5">+5</button><button class="c sm" data-wp="10">+10</button></div><div class="bar"><i style="width:${Math.min(100,wp/wt*100)}%"></i></div></div></section>`;
   h+=`<section class="card"><div class="ch"><div class="ic" style="background:var(--sageL)">📿</div><div class="t"><b>الأذكار الحرة</b><small>طوال اليوم، اضغطي الرقم للعدّ</small></div><span class="pg">${AR(DK.filter(([k])=>(+(r.dk||{})[k]||0)>=dkT(k)).length)}/${AR(DK.length)}</span></div>
-    <div class="row"><div class="dk">${DK.map(([k,n,i2])=>{const v=+(r.dk||{})[k]||0,t=dkT(k);return `<div class="dkc${v>=t?' done':''}"><div class="n">${i2} ${n}</div><button class="v" data-dk="${k}" data-d="1" aria-label="${n} +1">${AR(v)} <small>/ ${AR(t)}</small></button><div class="dkb"><button data-dk="${k}" data-d="-1" aria-label="أنقصي">−</button><button class="p" data-dk="${k}" data-d="1">+١</button><button data-dk="${k}" data-d="10">+١٠</button></div></div>`}).join('')}</div></div></section>`;
+    <div class="row"><div class="dk">${DK.map(([k,n,i2])=>{const v=+(r.dk||{})[k]||0,t=dkT(k);return `<div class="dkc${v>=t?' done':''}"><div class="n">${i2} ${n}</div><button class="v" data-dk="${k}" data-d="1" aria-label="${n} +1">${AR(v)} <small>/ ${AR(t)}</small></button><div class="dkb"><button data-dk="${k}" data-d="-1" aria-label="أنقصي">−</button><button class="p" data-dk="${k}" data-d="1">+1</button><button data-dk="${k}" data-d="10">+10</button></div></div>`}).join('')}</div></div></section>`;
   return h}
 function streak(){let k=today(),n=0;if(!(peek(k).pr||[]).length&&!peek(k).exc)k=addD(k,-1);
   for(let i=0;i<400;i++,k=addD(k,-1)){const r=S.days[k];if(!r)break;if(r.exc)continue;if((r.pr||[]).length===5)n++;else break}return n}
@@ -643,16 +643,16 @@ function toolsHtml(){const v=calcVal();const B=BASE(),L=[B,...usedCurs()];if(!cv
    ${ca&&cres!=null?`<p class="hint">1 ${cv.f} = ${r3(conv(1,cv.f,cv.t))} ${cv.t}${(S.fin.fx[cv.f===B?cv.t:cv.f]||{}).d?' · rate of '+S.fin.fx[cv.f===B?cv.t:cv.f].d:''}</p><div class="chips"><button class="btn g" data-cvrec="1">Record as expense</button></div>`:''}</div></section>
   <section class="card"><div class="ch"><div class="ic" style="background:var(--sageL)">🕋</div><div class="t"><b>القبلة</b><small>${AR(Math.round(q))}° من الشمال · ${esc(S.cfg.city)}</small></div></div>
    <div class="row" style="text-align:center"><div class="qbox" id="qBox"><div class="dial"><span class="n">N</span></div><div class="needle" id="qNeedle" style="transform:rotate(${compass.h==null?q:fix(q-compass.h,360)}deg)"><i>🕋</i></div></div>
-   <p class="hint" id="qState">${compass.on?'حرّكي الجهاز حركة الرقم ٨ لمعايرة البوصلة':'السهم يشير إلى القبلة نسبةً إلى الشمال. شغّلي البوصلة ليتبع اتجاه جهازكِ.'}</p>
+   <p class="hint" id="qState">${compass.on?'حرّكي الجهاز حركة الرقم 8 لمعايرة البوصلة':'السهم يشير إلى القبلة نسبةً إلى الشمال. شغّلي البوصلة ليتبع اتجاه جهازكِ.'}</p>
    ${compass.on?'':'<button class="btn" data-qon="1">🧭 شغّلي البوصلة</button>'}</div></section>
   <section class="card"><div class="ch"><div class="ic" style="background:#E4E1F5">📅</div><div class="t"><b>التقويم</b><small>أضيفي مواعيد عبادتكِ إلى تقويم الجهاز مع التنبيه</small></div></div>
    <div class="row"><div class="chips">${[['pr','🕌 مواقيت الصلاة'],['mt','🌙 صيام الاثنين والخميس'],['wd','🌕 الأيام البيض'],['kh','📖 الكهف يوم الجمعة']].map(([k,n])=>`<button class="c sm" data-ics="${k}" aria-pressed="${(S.cfg.ics||['pr','wd']).includes(k)}">${n}</button>`).join('')}</div>
    <div class="fld"><label>المدة</label><div class="seg">${[[7,'أسبوع'],[30,'شهر']].map(([n,l])=>`<button data-icsd="${n}" aria-pressed="${(S.cfg.icsD||30)===n}">${l}</button>`).join('')}</div></div>
    <button class="btn w" data-icsgo="1">📅 أضيفي إلى التقويم</button><p class="hint">يُنشأ ملف تقويم على جهازكِ ويفتح في تطبيق التقويم لتضيفيه. لا يُرسَل شيء إلى أي جهة.</p></div></section>
   <section class="card"><div class="ch"><div class="ic" style="background:#E3F0FA">⛅</div><div class="t"><b>الطقس</b><small>${S.cfg.wx?esc(S.cfg.city):'غير مفعّل'}</small></div><button class="c sm" data-wx="1" aria-pressed="${!!S.cfg.wx}">${S.cfg.wx?'مفعّل':'تفعيل'}</button></div>`;
-  if(S.cfg.wx){const c=S.wxC;if(c&&c.cur){const w=wxOf(c.cur.weather_code);h+=`<div class="row"><div class="wxn"><span>${w[0]}</span><b>${Math.round(c.cur.temperature_2m)}°</b><div>${w[1]}<small>رطوبة ${AR(c.cur.relative_humidity_2m)}٪ · رياح ${AR(Math.round(c.cur.wind_speed_10m))} كم/س</small></div></div>
-      <div class="wxd">${c.daily.time.map((d,i)=>{const x=wxOf(c.daily.weather_code[i]);return `<div><small>${i?kdate(d).toLocaleDateString('ar',{weekday:'short'}):'اليوم'}</small><span>${x[0]}</span><b>${Math.round(c.daily.temperature_2m_max[i])}°</b><small>${Math.round(c.daily.temperature_2m_min[i])}°</small></div>`}).join('')}</div>
-      <p class="hint">آخر تحديث ${new Date(c.t).toLocaleTimeString('ar',{hour:'numeric',minute:'2-digit'})} · المصدر Open-Meteo</p></div>`}else h+='<div class="row note">جارٍ جلب الطقس…</div>'}
+  if(S.cfg.wx){const c=S.wxC;if(c&&c.cur){const w=wxOf(c.cur.weather_code);h+=`<div class="row"><div class="wxn"><span>${w[0]}</span><b>${Math.round(c.cur.temperature_2m)}°</b><div>${w[1]}<small>رطوبة ${AR(c.cur.relative_humidity_2m)}% · رياح ${AR(Math.round(c.cur.wind_speed_10m))} كم/س</small></div></div>
+      <div class="wxd">${c.daily.time.map((d,i)=>{const x=wxOf(c.daily.weather_code[i]);return `<div><small>${i?kdate(d).toLocaleDateString('ar-u-nu-latn',{weekday:'short'}):'اليوم'}</small><span>${x[0]}</span><b>${Math.round(c.daily.temperature_2m_max[i])}°</b><small>${Math.round(c.daily.temperature_2m_min[i])}°</small></div>`}).join('')}</div>
+      <p class="hint">آخر تحديث ${new Date(c.t).toLocaleTimeString('ar-u-nu-latn',{hour:'numeric',minute:'2-digit'})} · المصدر Open-Meteo</p></div>`}else h+='<div class="row note">جارٍ جلب الطقس…</div>'}
   else h+=`<div class="row note">الطقس هو الميزة الوحيدة التي تتصل بالإنترنت: عند تفعيلها يُرسَل موقع المدينة التقريبي فقط إلى خدمة Open-Meteo المجانية، ولا يُرسَل أي شيء من بياناتكِ.</div>`;
   h+='</section>';
   // الزكاة
@@ -700,8 +700,8 @@ function repHtml(){
 function repChl(){const s=chlStats(repM);
   if(!s.tr)return `<div class="card empty"><span>🌱</span>لا تسجيلات في هذا الشهر بعد.<br>كل يوم تسجّلينه يظهر هنا.</div>`;
   let h=`<div class="card"><div class="ch"><div class="ic" style="background:var(--blush)">🌸</div><div class="t"><b>خلاصة الشهر</b><small>سجّلتِ ${DY(s.tr)} من ${AR(s.n)}${s.exc?` · منها ${AR(s.exc)} أيام عذر لا تدخل في حساب الصلاة`:''}</small></div></div>
-  <div class="kpis"><div class="kpi"><small>متوسط إنجاز اليوم</small><b>${AR(s.avg)}٪</b></div><div class="kpi"><small>أيام الصلوات الخمس كاملة</small><b>${AR(s.full)} / ${AR(s.pdN)}</b></div>
-  <div class="kpi"><small>الصلاة في أول وقتها</small><b>${AR(pc(s.pt,s.pdN*5))}٪</b></div><div class="kpi"><small>صفحات القرآن</small><b>${AR(s.wp)}</b></div></div>
+  <div class="kpis"><div class="kpi"><small>متوسط إنجاز اليوم</small><b>${AR(s.avg)}%</b></div><div class="kpi"><small>أيام الصلوات الخمس كاملة</small><b>${AR(s.full)} / ${AR(s.pdN)}</b></div>
+  <div class="kpi"><small>الصلاة في أول وقتها</small><b>${AR(pc(s.pt,s.pdN*5))}%</b></div><div class="kpi"><small>صفحات القرآن</small><b>${AR(s.wp)}</b></div></div>
   <div class="row note">متوسط الإنجاز = متوسط بسيط لأربعة بنود في كل يوم مسجّل: الصلوات الخمس، وأول الوقت، وأذكار الصباح والمساء، والورد. وفي أيام العذر بندان فقط. الأيام غير المسجّلة لا تُحسب صفرًا، بل تُستبعد.</div></div>`;
   h+=`<div class="card"><div class="ch"><div class="ic" style="background:#FCE6D4">🕌</div><div class="t"><b>الصلوات</b><small>من ${DY(s.pdN)} محسوبة</small></div></div><div class="row">${s.byP.map(([n,a,t])=>hb(n,a,s.pdN,`${AR(a)} · أول الوقت ${AR(t)}`)).join('')}</div></div>`;
   h+=`<div class="card"><div class="ch"><div class="ic" style="background:var(--sageL)">📿</div><div class="t"><b>الأذكار والقرآن والرباط</b></div></div><div class="row">
@@ -709,7 +709,7 @@ function repChl(){const s=chlStats(repM);
     ${hb('انتظار الصلاة',s.wait,Math.max(s.wait,s.wudu,1),AR(s.wait)+' مرة')}${hb('إسباغ الوضوء',s.wudu,Math.max(s.wait,s.wudu,1),AR(s.wudu)+' مرة')}</div>
     <div class="row">${DK.map(([k,n,i])=>hb(i+' '+n,s.dk[k],Math.max(...Object.values(s.dk),1),AR(s.dk[k]))).join('')}</div></div>`;
   const prev=chlStats(addM(repM,-1));
-  if(prev.tr>=MIN_N&&s.tr>=MIN_N){const d=s.avg-prev.avg;h+=`<div class="cheer"><span>${d>=0?'🌷':'🤍'}</span><div>${d>0?`تقدّم متوسط إنجازكِ ${AR(d)} نقاط عن الشهر الماضي (${AR(prev.avg)}٪ ← ${AR(s.avg)}٪). ما شاء الله!`:d===0?'حافظتِ على مستواكِ كالشهر الماضي.':`متوسطكِ أقل من الشهر الماضي بـ ${AR(-d)} نقاط (${AR(prev.avg)}٪ ← ${AR(s.avg)}٪). الشهر القادم فرصة جديدة.`}</div></div>`}
+  if(prev.tr>=MIN_N&&s.tr>=MIN_N){const d=s.avg-prev.avg;h+=`<div class="cheer"><span>${d>=0?'🌷':'🤍'}</span><div>${d>0?`تقدّم متوسط إنجازكِ ${AR(d)} نقاط عن الشهر الماضي (${AR(prev.avg)}% ← ${AR(s.avg)}%). ما شاء الله!`:d===0?'حافظتِ على مستواكِ كالشهر الماضي.':`متوسطكِ أقل من الشهر الماضي بـ ${AR(-d)} نقاط (${AR(prev.avg)}% ← ${AR(s.avg)}%). الشهر القادم فرصة جديدة.`}</div></div>`}
   else h+=`<p class="note">المقارنة بالشهر الماضي تظهر حين يكون في كل منهما ${AR(MIN_N)} أيام مسجّلة على الأقل.</p>`;
   return h}
 function repFin(){const L=monthTx(repM),{i,e,miss}=monthTot(repM);
@@ -736,17 +736,17 @@ function repLink(){const ks=mDays(repM),s=chlStats(repM),{i,e,miss}=monthTot(rep
   const V=ks.filter(k=>tracked(peek(k)));const E=x=>`<span class="en" style="display:inline">${x}</span>`;
   let h=`${miss.length?`<div class="warn">⚠️ عمليات بعملة ${miss.join('، ')} لا سعر لها، فاستُبعدت من الأرقام. <button class="lnk" data-fx="1">ضبط الأسعار</button></div>`:''}
   <div class="card"><div class="ch"><div class="ic" style="background:var(--blush)">🔗</div><div class="t"><b>شهركِ في سطور</b><small>العبادة والمال معًا</small></div></div><div class="row" style="line-height:2">
-    ${s.tr?`• سجّلتِ عبادتكِ في ${DY(s.tr)}، ومتوسط إنجازكِ ${AR(s.avg)}٪، وقرأتِ ${AR(s.wp)} صفحة.<br>`:'• لا تسجيلات للعبادة هذا الشهر.<br>'}
+    ${s.tr?`• سجّلتِ عبادتكِ في ${DY(s.tr)}، ومتوسط إنجازكِ ${AR(s.avg)}%، وقرأتِ ${AR(s.wp)} صفحة.<br>`:'• لا تسجيلات للعبادة هذا الشهر.<br>'}
     ${e||i?`• ${E(fmt(e))} مصروفات، و${E(fmt(i))} دخل.<br>`:'• لا عمليات مالية هذا الشهر.<br>'}
-    ${char?`• تصدّقتِ بـ ${E(fmt(char))}${e?` (${AR(pc(char,e))}٪ من مصروفكِ)`:''}. تقبّل الله منكِ 🤲<br>`:''}
+    ${char?`• تصدّقتِ بـ ${E(fmt(char))}${e?` (${AR(pc(char,e))}% من مصروفكِ)`:''}. تقبّل الله منكِ 🤲<br>`:''}
     ${gift?`• أهديتِ بـ ${E(fmt(gift))}، والهدية تُورث المحبة.<br>`:''}</div></div>`;
   const cmp=(title,cond,yes,no)=>{const A=V.filter(k=>cond(peek(k))),B=V.filter(k=>!cond(peek(k)));
     if(A.length<MIN_N||B.length<MIN_N)return `<div class="ins"><b>${title}</b><p>البيانات غير كافية بعد: ${DY(A.length)} ${yes} و${DY(B.length)} من ${no}، والحد الأدنى ${AR(MIN_N)} في كل جهة.</p></div>`;
     const a=A.reduce((x,k)=>x+spend(k),0)/A.length,b=B.reduce((x,k)=>x+spend(k),0)/B.length,d=b?Math.round((a-b)/b*100):0;
-    return `<div class="ins"><b>${title}<span class="tagE">ترابط</span></b><p>متوسط مصروف اليوم ${yes}: ${E(fmt(a))} (${DY(A.length)})، و${no}: ${E(fmt(b))} (${DY(B.length)})${b?`، أي ${d<=0?'أقل':'أكثر'} بنحو ${AR(Math.abs(d))}٪`:''}.</p></div>`};
+    return `<div class="ins"><b>${title}<span class="tagE">ترابط</span></b><p>متوسط مصروف اليوم ${yes}: ${E(fmt(a))} (${DY(A.length)})، و${no}: ${E(fmt(b))} (${DY(B.length)})${b?`، أي ${d<=0?'أقل':'أكثر'} بنحو ${AR(Math.abs(d))}%`:''}.</p></div>`};
   h+=`<div class="card"><div class="ch"><div class="ic" style="background:var(--goldL)">💡</div><div class="t"><b>ملاحظات تربط بينهما</b><small>ترابطٌ يُلاحَظ، لا سببٌ يُجزَم به</small></div></div>
     ${cmp('أذكار الصباح والمصروف',r=>(r.h||[]).includes('am'),'التي قرأتِ فيها أذكار الصباح','الأيام الأخرى')}
-    ${cmp('الصلاة في أول وقتها والمصروف',r=>!r.exc&&(r.pt||[]).length>=3,'التي صلّيتِ فيها ٣ صلوات فأكثر في أول وقتها','الأيام الأخرى')}
+    ${cmp('الصلاة في أول وقتها والمصروف',r=>!r.exc&&(r.pt||[]).length>=3,'التي صلّيتِ فيها 3 صلوات فأكثر في أول وقتها','الأيام الأخرى')}
     ${cmp('الورد والمصروف',r=>(+r.wp||0)>=wirdT(),'التي أتممتِ فيها وردكِ','الأيام الأخرى')}
     <div class="row note">الأرقام هنا للتأمل لا للحكم: تقارن متوسط المصروف بالعملة الأساسية في نوعين من الأيام المسجّلة فقط، ولا تظهر المقارنة إلا إذا كان في كل نوع ${AR(MIN_N)} أيام على الأقل.</div></div>`;
   return h}
@@ -805,7 +805,7 @@ function praySheet(){const c=S.cfg;openSheet(`<div class="grab"></div><h2>موا
   <button class="btn g" id="pGeo" style="margin-top:8px">📍 استخدمي موقعي</button></div>
   <div class="fld"><label>تعديل بالدقائق ليطابق تقويم الأوقاف أو مسجد الحي</label><div class="g5">${PR.map(([p,n],i)=>`<div><span>${n}</span><input data-adj="${i}" inputmode="numeric" value="${+c.adj[i]||0}"></div>`).join('')}</div></div>
   <div class="fld"><label>نافذة «أول الوقت» (دقائق)</label><input id="pW" type="number" inputmode="numeric" value="${c.win}"></div>
-  <p class="hint">الحساب على الجهاز بطريقة الكويت: الفجر ١٨°، والعشاء ١٧٫٥°، والعصر عند مساواة الظل.</p>
+  <p class="hint">الحساب على الجهاز بطريقة الكويت: الفجر 18°، والعشاء 17٫5°، والعصر عند مساواة الظل.</p>
   <div class="acts"><button class="btn" id="pS">حفظ</button><button class="btn g" data-close>إلغاء</button></div>`);
   $('pGeo').onclick=()=>{if(!navigator.geolocation)return toast('الموقع غير متاح');navigator.geolocation.getCurrentPosition(p=>{$('pLa').value=p.coords.latitude.toFixed(4);$('pLo').value=p.coords.longitude.toFixed(4);$('pC').value='موقعي';toast('حُدّد الموقع، اضغطي حفظ')},()=>toast('لم يُمنح إذن الموقع'),{timeout:10000})};
   $('pS').onclick=()=>{const n=(v,d)=>v!==''&&isFinite(+v)?+v:d;c.city=$('pC').value.trim()||c.city;c.lat=n($('pLa').value,c.lat);c.lon=n($('pLo').value,c.lon);c.adj=[...document.querySelectorAll('[data-adj]')].map(x=>Math.round(n(x.value,0)));c.win=Math.max(0,Math.round(n($('pW').value,30)));save();closeSheet();render();toast('حُفظ ✓')}}
