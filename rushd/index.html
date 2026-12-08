@@ -533,6 +533,7 @@ function txSheet(id,pre,onDone){if(!S.fin.acc.length){accSheet('new');return}
     if(isNew&&!t.amt)setTimeout(()=>$('tA')&&$('tA').focus(),200)};
   openSheet('');draw()}
 
+$('fab').onclick=()=>txSheet();
 /* أسعار الصرف: تُدخلينها كما تعرفينها (1 KWD = 160 EGP) أو بالعكس */
 function fxSheet(){const B=BASE(),L=usedCurs();
   openSheet(`<div class="en"><div class="grab"></div><h2>💱 Exchange rates</h2><p class="hint">Your base currency is <b>${B}</b>. Enter either side; the other is calculated. Rates are yours — Rushd never fetches them online.</p>
