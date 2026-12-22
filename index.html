@@ -1075,6 +1075,7 @@ function blockOf(k,r){
 /* ---------- غرف الأوقات (خطة 22 ديسمبر 2026) ----------
    يتغيّر العرض وحده: كل بند بمفتاحه وخانته ورتبته ووزنه كما هو، والمعايير العشرة وميزان العبادة لا تتغيّر. */
 const ROOMS=[['fajr','🌅 الفجر','tz1'],['duha','☀️ الضحى','tz3'],['dhuhr','🕛 الظهر','tz1'],['asr','🌤️ العصر','tz1'],['maghrib','🌇 المغرب','tz1'],['isha','🌙 العشاء والليل','tz1'],['day','📿 طوال اليوم','tz2']];
+const RHINT={fajr:'ركعتا الفجر · الصلاة · أذكار الصباح',duha:'صلاة الضحى',dhuhr:'الصلاة · الراتبة · يوم الجمعة: التبكير والجلسة والكهف',asr:'الصلاة · أذكار المساء',maghrib:'الصلاة · الراتبة',isha:'الصلاة · الراتبة · الوتر · القنوت · القيام · أذكار النوم',day:'الورد والختمة · التدبر · الأذكار · فضائل الصلاة · البر · الدعوة · الدعاء'};
 let ROPEN={k:null,s:{}};
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.room){if(ROPEN.k!==sel)ROPEN={k:sel,s:{}};ROPEN.s[d.dataset.room]=d.open}},true);
 function roomNow(){let T=null;try{T=window.__slhTimes&&window.__slhTimes()}catch(e){}const now=Date.now();
@@ -1099,8 +1100,8 @@ function roomBody(id,r){const fri=isFri(sel),P=p=>[prayed(r,p),(r.pt||[]).includ
   return{h,done:ck.filter(Boolean).length,tot:ck.length}}
 function roomsHtml(r){const isT=sel===today(),cur=isT?roomNow():null;if(ROPEN.k!==sel)ROPEN={k:sel,s:{}};
   return `<div class="t2" style="margin:14px 4px 0;white-space:normal">كل وقت في غرفة واحدة، بأعماله كلها${isT?'، وغرفة الوقت الحاضر مفتوحة':''}. والحساب والرتب والأوزان كما هي.</div>`+ROOMS.map(([id,t,tz])=>{const b=roomBody(id,r);if(!b.h)return'';
-    const op=ROPEN.s[id]!=null?ROPEN.s[id]:isT?id===cur:b.done<b.tot,g=G(b.done,b.tot,b.tot/2);
-    return `<details class="tier ${tz}" data-room="${id}"${op?' open':''}><summary style="list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:10px 4px 2px"><h2 class="tier-h" style="flex:1;margin:0">${t}${id===cur?' <span class="t2" style="font-size:.75rem">· الآن</span>':''}</h2><b class="${GC[g]}">${b.done} من ${b.tot}</b><span class="t2">▾</span></summary>${b.h}</details>`}).join('')}
+    const op=ROPEN.s[id]!=null?ROPEN.s[id]:id==='day'?true:isT?id===cur:b.done<b.tot,g=G(b.done,b.tot,b.tot/2);
+    return `<details class="tier ${tz}" data-room="${id}"${op?' open':''}><summary style="list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:10px 4px 2px"><span style="flex:1;min-width:0"><h2 class="tier-h" style="margin:0">${t}${id===cur?' <span class="t2" style="font-size:.75rem">· الآن</span>':''}</h2><span class="t2" style="display:block;white-space:normal;font-size:.78rem">${RHINT[id]}</span></span><b class="${GC[g]}">${b.done} من ${b.tot}</b><span class="t2">▾</span></summary>${b.h}</details>`}).join('')}
 function tierHtml(t,r){let h='',buf='';const flush=()=>{if(buf){h+=`<div class="list">${buf}</div>`;buf=''}};
   ITM.filter(x=>tierOf(x[0])===t).forEach(([k])=>{const b=blockOf(k,r);if(!b)return;if(b[0]){flush();h+=`<h3 class="tier-sub">${b[0]}</h3><div class="list">${b[1]}</div>`}else buf+=b[1]});flush();
   if(!h)return'';const T_=TIERS.find(x=>x[0]===t);
