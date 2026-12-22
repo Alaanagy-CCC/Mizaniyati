@@ -1215,7 +1215,7 @@ function dayHtml(){
   const lbl=sel===t?'اليوم':sel===addDays(t,-1)?'أمس':kdate(sel).toLocaleDateString('ar-u-nu-latn',{weekday:'long',day:'numeric',month:'long'});
   const msg=s.done===s.total?'أتممت يومك كاملاً، تقبّل الله منك':s.done?'بارك الله في سعيك، وما تيسّر خير':'ابدأ بما تيسّر';
   let h=`<div class="chl-day"><button data-c="prev" aria-label="اليوم السابق"${sel<=addDays(t,-30)?' disabled':''}>›</button><b>${lbl}</b><button data-c="next" aria-label="اليوم التالي"${sel>=t?' disabled':''}>‹</button></div>
-  <div class="chl-hero"><small>أنجزت</small><b class="num">${s.done}</b> <span>من <span class="num">${s.total}</span></span><div class="chl-bar"><i style="width:${s.done/s.total*100}%"></i></div><div class="chl-msg">${msg}</div></div><button class="chl-big" data-vopen="1" style="margin-top:10px">🎙️ سجّل يومك بصوتك</button>${scHtml(r)}${mrepStripIn()}${tdayHtml()}${resHtml()}${tallyHtml()}`;
+  <div class="chl-hero"><small>أنجزت</small><b class="num">${s.done}</b> <span>من <span class="num">${s.total}</span></span><div class="chl-bar"><i style="width:${s.done/s.total*100}%"></i></div><div class="chl-msg">${msg}</div></div>${scHtml(r)}${mrepStripIn()}${tdayHtml()}${resHtml()}${tallyHtml()}`;
   h+=roomsHtml(r);
   h+=`<section class="tier tzD">${diaryHtml(r)}</section><section class="tier tzH">${healthHtml(r)}</section>`;const tm=timeHtml(r);if(tm)h+=`<section class="tier tzT">${tm}</section>`;
   h+=`<button class="chl-big" data-c="report">📊 التقرير الشامل</button><button class="chl-big" data-c="ask" style="margin-top:10px;background:var(--surface);color:var(--ink);border:1px solid var(--line)">🔎 اسأل عن العلاقات</button>`;
@@ -1804,7 +1804,9 @@ function wkStats(ks){const by=WDN.map(()=>({s:0,n:0}));ks.filter(trk).forEach(k=
 const tdayOf=f=>{const v=(D.cfg.tday||{})[f];return v==null?null:+v};
 function tdayFocus(w,end){const ks=rangeKs(addDays(end,-59),end).filter(k=>trk(k)&&kdate(k).getDay()===w);if(!ks.length)return[];
   return SC.map((x,i)=>{if(!x[2])return null;const m=ks.filter(k=>scOk(x[0],k)&&x[2](peek(k),k)!=null);if(m.length<2)return null;return{i,n:x[1],p:m.filter(k=>x[2](peek(k),k)).length/m.length}}).filter(Boolean).sort((a,b)=>a.p-b.p).slice(0,3)}
-function tdayHtml(){const P=perOf(0),w=tdayOf(P.from);if(w==null)return'';const t=today(),wd=kdate(sel).getDay(),tm=sel===t&&kdate(addDays(t,1)).getDay()===w;
+/* قرار المؤسس 22 ديسمبر 2026: الخميس يوم مستهدف لشهر 21 ديسمبر – 20 يناير (مرة واحدة، ويمكن تغييره من التقرير) */
+function tdayInit(){if(D.cfg.tdayMig)return;D.cfg.tdayMig=1;const f=perOf(0).from;D.cfg.tday=D.cfg.tday||{};if(f>='2026-12-01'&&f<='2026-12-31'&&D.cfg.tday[f]==null)D.cfg.tday[f]=4;save()}
+function tdayHtml(){try{tdayInit()}catch(e){}const P=perOf(0),w=tdayOf(P.from);if(w==null)return'';const t=today(),wd=kdate(sel).getDay(),tm=sel===t&&kdate(addDays(t,1)).getDay()===w;
   if(wd!==w&&!tm)return'';const F=tdayFocus(w,addDays(t,-1));
   return `<div class="list" style="margin-top:10px"><div class="set-row" style="display:block;border:2px solid var(--accent,#0d786e)"><div class="t1">🎯 ${wd===w?`اليوم يومك المستهدف (${WDN[w]})`:`غداً يومك المستهدف (${WDN[w]})`}</div>
     ${F.length?`<div class="t2" style="white-space:normal;margin-top:4px">أكثر ما يفوتك في هذا اليوم: ${F.map(x=>`${esc(x.n)} (${Math.round(x.p*100)}٪)`).join('، ')}</div>`:''}</div></div>`}
