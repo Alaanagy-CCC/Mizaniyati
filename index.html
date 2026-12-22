@@ -2296,7 +2296,7 @@ $id('ask').addEventListener('change',e=>{const id=e.target.id,v=e.target.value;
 
 /* ---------- الأحداث ---------- */
 function openChl(){D=load();sel=today();const el=$id('chl');el.hidden=false;el.scrollTop=0;document.body.style.overflow='hidden';syncAll();renderDay()}
-function closeChl(){$id('chl').hidden=true;if($id('rep').hidden&&$id('ask').hidden)document.body.style.overflow='';updateStrip()}
+function closeChl(){try{chlFlush()}catch(e){}$id('chl').hidden=true;if($id('rep').hidden&&$id('ask').hidden)document.body.style.overflow='';updateStrip()}
 function openRep(){D=load();const el=$id('rep');el.hidden=false;el.scrollTop=0;document.body.style.overflow='hidden';renderRep()}
 function closeRep(){$id('rep').hidden=true;if($id('chl').hidden)document.body.style.overflow=''}
 window.__chlBack=()=>{if(!$id('ask').hidden){closeAsk();return true}if(!$id('rep').hidden){closeRep();return true}if(!$id('chl').hidden){closeChl();return true}return false};
@@ -2358,6 +2358,25 @@ $id('chl').addEventListener('click',e=>{
   const cb=e.target.closest('[data-cn]');
   if(cb){const r=day(sel);r.cn=r.cn||{};r.cn[cb.dataset.cn]=Math.max(0,(+r.cn[cb.dataset.cn]||0)+ +cb.dataset.d);if(+cb.dataset.d>0&&navigator.vibrate)navigator.vibrate(15);save();renderDay();updateStrip();return}
 });
+/* حفظ فوري أثناء الكتابة (22 ديسمبر 2026): كان الرقم المكتوب لا يُحفظ إلا عند الخروج من الخانة،
+   فإذا أُغلق التطبيق أو رُجع للخلف قبل ذلك ضاع. الآن يُحفظ مع كل حرف دون إعادة رسم، والحساب المشتق يبقى عند «change». */
+let chlSaveT=null;const chlSoon=()=>{clearTimeout(chlSaveT);chlSaveT=setTimeout(()=>{save();try{updateStrip()}catch(e){}},250)};
+$id('chl').addEventListener('input',e=>{const t=e.target,id=t.id,v=t.value,N=()=>Math.max(0,Math.round(+v||0));if(!t||t.closest('#vcWrap'))return;let r;
+  if(t.dataset.dkin){r=day(sel);r.dk=r.dk||{};r.dk[t.dataset.dkin]=N()}
+  else if(t.dataset.cnin){r=day(sel);r.cn=r.cn||{};r.cn[t.dataset.cnin]=N()}
+  else if(id==='chlWp'){r=day(sel);r.wp=Math.min(999,N());r.h=r.h.filter(x=>x!=='wird')}
+  else if(id==='chlTa'){day(sel).ta=N()}
+  else if(id==='chlQk'){day(sel).qk=N()}
+  else if(id==='chlBrN'){r=day(sel);r.br=r.br||{t:[],n:''};r.br.n=v.trim()}
+  else if(id==='chlDw'){r=day(sel);const x=v.trim();if(x){r.dawa=x;if(!r.h.includes('dawa'))r.h.push('dawa')}else delete r.dawa}
+  else if(id==='chlWord'){r=day(sel);const x=v.trim();if(x)r.word=x;else delete r.word}
+  else if(t.dataset.ev!=null){r=day(sel);const ev=(r.ev||[]).slice();ev[+t.dataset.ev]=v.trim();for(let i=0;i<3;i++)ev[i]=ev[i]||'';if(ev.some(Boolean))r.ev=ev;else delete r.ev}
+  else return;
+  chlSoon()});
+/* عند مغادرة الصفحة أو إخفاء التطبيق: تُغلق الخانة المفتوحة فيُحفظ ما فيها ويُحسب المشتق */
+const chlFlush=()=>{const a=document.activeElement;if(a&&$id('chl')&&$id('chl').contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)){try{a.dispatchEvent(new Event('change',{bubbles:true}))}catch(e){}a.blur()}clearTimeout(chlSaveT);try{save()}catch(e){}};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)chlFlush()});
+window.addEventListener('pagehide',chlFlush);
 $id('chl').addEventListener('change',e=>{
   const id=e.target.id;
   if(id==='chlWp')setWp(e.target.value);
