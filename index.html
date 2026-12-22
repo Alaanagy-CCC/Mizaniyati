@@ -1171,7 +1171,9 @@ function vSheetHtml(){let st=NB&&typeof NB.voiceState==='function'?NB.voiceState
     ${st===-1?`<div class="t2" style="white-space:normal">التعرف الصوتي غير متاح في هذا الجهاز؛ اكتب أو استعمل ميكروفون لوحة المفاتيح في الخانة أدناه.</div>`
      :st===0?`<button class="chl-big" data-vc="perm">🎤 اسمح لرُشد باستعمال الميكروفون</button>`
      :`<button class="chl-big" data-vc="${VC.on?'stop':'go'}" style="${VC.on?'background:#C0392B':''}">${VC.on?'⏹ أنهيت الكلام':'🎙️ ابدأ الكلام'}</button>
-       <div class="t2" style="margin-top:6px;white-space:normal">${st===2?'🔒 التعرف على الجهاز دون إنترنت، والصوت لا يُحفظ':VC.online?'التعرف عبر خدمة الهاتف بإذنك لهذه المرة، والصوت لا يُحفظ في رُشد':'التعرف على الجهاز غير متاح؛ سيُطلب إذنك قبل استعمال خدمة الهاتف'}</div>`}
+       ${VC.on?`<div class="t1" style="margin-top:8px;color:#C0392B">🔴 أسمعك الآن…</div><div class="t2" style="white-space:normal">تكلّم براحتك، وتوقّف وتابع كما تشاء؛ لا تحتاج أن تضغط باستمرار. اضغط «أنهيت الكلام» مرة واحدة حين تنتهي. ونقطة الميكروفون أعلى الشاشة علامة من أندرويد أن الميكروفون يعمل.</div>`
+         :`<div class="t2" style="margin-top:6px;white-space:normal">اضغط مرة للبدء، وتكلّم بلا ضغط، ثم اضغط «أنهيت الكلام». ${st===2?'🔒 التعرف على الجهاز دون إنترنت، والصوت لا يُحفظ.':'التعرف عبر خدمة التعرف في الهاتف (Google)، والصوت لا يُحفظ في رُشد.'}</div>
+         ${st===1?`<label class="set-row" style="margin-top:6px;padding:8px 0"><input type="checkbox" data-vc="allow"${D.cfg.vcAllow?' checked':''}><span style="flex:1;white-space:normal" class="t2">لا تسألني كل مرة: أوافق على استعمال خدمة التعرف في الهاتف (قد تُرسل الصوت إلى Google) لتسجيل العبادات والمصروفات. يمكنك إلغاؤها هنا في أي وقت.</span></label>`:''}`}`}
     <textarea class="fin-in" id="vcTxt" rows="3" placeholder="النص يظهر هنا، ويمكنك تعديله أو كتابته" style="width:100%;margin:10px 0 0;font:inherit">${esc(VC.txt+(VC.part?(VC.txt?' ':'')+VC.part:''))}</textarea>
     <button class="chl-chip" data-vc="parse" style="margin-top:8px">🔎 استخرج البنود من النص</button>
     ${its.length?`<div class="list" style="margin-top:10px">${its.map((x,i)=>`<label class="set-row"><input type="checkbox" data-vci="${i}"${x.on?' checked':''}><span style="flex:1;white-space:normal">${esc(x.t)}</span></label>`).join('')}</div>
@@ -1180,17 +1182,17 @@ function vSheetHtml(){let st=NB&&typeof NB.voiceState==='function'?NB.voiceState
       <button class="chl-big" data-vc="save" style="margin-top:10px">✓ احفظ المختار (${its.filter(x=>x.on).length})</button>`:VC.tried?'<div class="t2" style="margin-top:8px">لم أتعرّف على بنود في النص؛ عدّله أو أعد الكلام.</div>':''}
     <button class="chl-chip" data-vc="close" style="margin-top:10px">إغلاق</button>`}
 function vRender(){const b=$id('vcBody');if(b)b.innerHTML=vSheetHtml()}
-function vOpen(){VC.on=false;VC.txt='';VC.part='';VC.items=[];VC.online=false;VC.diary=false;VC.tried=false;
+function vOpen(){VC.noDev=VC.noDev||!!D.cfg.vcNoDev;VC.on=false;VC.txt='';VC.part='';VC.items=[];VC.online=false;VC.diary=false;VC.tried=false;
   let w=$id('vcWrap');if(!w){w=document.createElement('div');w.id='vcWrap';w.style.cssText='position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.45);display:flex;align-items:flex-end';
     w.innerHTML='<div id="vcBody" role="dialog" aria-modal="true" aria-label="التسجيل بالصوت" style="background:var(--bg,#fff);width:100%;max-height:88vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 16px 24px"></div>';document.body.appendChild(w);
-    w.addEventListener('click',vClick);w.addEventListener('change',e=>{const i=e.target.dataset.vci;if(i!=null){VC.items[+i].on=e.target.checked;vRender()}else if(e.target.dataset.vc==='diary')VC.diary=e.target.checked});
+    w.addEventListener('click',vClick);w.addEventListener('change',e=>{const i=e.target.dataset.vci;if(i!=null){VC.items[+i].on=e.target.checked;vRender()}else if(e.target.dataset.vc==='diary')VC.diary=e.target.checked;else if(e.target.dataset.vc==='allow'){D.cfg.vcAllow=e.target.checked;save()}});
     w.addEventListener('input',e=>{if(e.target.id==='vcTxt'){VC.txt=e.target.value;VC.part=''}})}
   if(!VC.bk){VC.bk=1;const ob=window.__onBack;window.__onBack=function(){const x=$id('vcWrap');if(x&&x.style.display!=='none'){vClose();return true}return ob?ob.apply(this,arguments):false}}
   w.hidden=false;w.style.display='flex';vRender()}
 function vClose(){if(VC.on&&NB&&NB.voiceStop)NB.voiceStop();VC.on=false;const w=$id('vcWrap');if(w){w.style.display='none';w.hidden=true}VC.txt='';VC.part='';VC.items=[]}
 function vStart(){if(!NB||!NB.voiceStart)return;let st=NB.voiceState();if(st===2&&VC.noDev)st=1;if(st===0){NB.voicePerm();return}
-  if(st===1&&!VC.online){if(!confirm('التعرف على الجهاز دون إنترنت غير متاح. هل تسمح هذه المرة باستعمال خدمة التعرف في الهاتف (قد تُرسل الصوت إلى خدمة Google)؟ لا يحفظ رُشد الصوت.'))return;VC.online=true}
-  VC.on=true;vRender();NB.voiceStart(st===1)}
+  if(st===1&&!VC.online&&!D.cfg.vcAllow){if(!confirm('التعرف على الجهاز دون إنترنت غير متاح. هل تسمح هذه المرة باستعمال خدمة التعرف في الهاتف (قد تُرسل الصوت إلى خدمة Google)؟ لا يحفظ رُشد الصوت.'))return;VC.online=true}
+  if(st===1&&D.cfg.vcAllow)VC.online=true;VC.on=true;vRender();NB.voiceStart(st===1)}
 function vClick(e){if(e.target.id==='vcWrap'){vClose();return}const b=e.target.closest('[data-vc]');if(!b||b.tagName==='INPUT')return;const a=b.dataset.vc;
   if(a==='close')vClose();else if(a==='perm')NB.voicePerm();else if(a==='go')vStart();else if(a==='stop'){NB.voiceStop();VC.on=false;vRender()}
   else if(a==='parse'){const t=$id('vcTxt');VC.txt=t?t.value.trim():VC.txt;VC.part='';VC.items=vParse(VC.txt);VC.tried=true;vRender()}
@@ -1200,10 +1202,11 @@ function vClick(e){if(e.target.id==='vcWrap'){vClose();return}const b=e.target.c
       if(i<exs.length){const iv=setInterval(()=>{if(!A.obl.sheetOpen()){clearInterval(iv);nx()}},700)}};nx()}}}
 window.__vcReady=()=>{VC.on=true;VC.part='';vRender()};
 window.__vcPart=t=>{VC.part=t||'';const x=$id('vcTxt');if(x)x.value=VC.txt+(VC.part?(VC.txt?' ':'')+VC.part:'')};
+window.__vcSeg=t=>{VC.txt=(VC.txt?VC.txt+' ':'')+(t||'');VC.part='';const x=$id('vcTxt');if(x)x.value=VC.txt};
+window.__vcEnd=()=>{VC.on=false;VC.part='';if(VC.txt){VC.items=vParse(VC.txt);VC.tried=true}vRender()};
 window.__vcDone=t=>{VC.on=false;VC.txt=(VC.txt?VC.txt+' ':'')+(t||'');VC.part='';VC.items=vParse(VC.txt);VC.tried=true;vRender()};
 window.__vcErr=c=>{VC.on=false;VC.part='';
-  if(c==='nodevice'||c===12||c===13){VC.online=false;toast('التعرف العربي على الجهاز غير مثبّت؛ اضغط «ابدأ» مرة أخرى لتأذن باستعمال خدمة الهاتف');
-    if(NB&&NB.voiceState()===2){/* نموذج العربية غير منزّل: نعامله كجهاز بلا تعرّف محلي */VC.noDev=true}}
+  if(c==='nodevice'||c===12||c===13){VC.online=false;VC.noDev=true;D.cfg.vcNoDev=1;save();toast('التعرف العربي دون إنترنت غير مثبّت في الهاتف؛ اضغط «ابدأ الكلام» مرة أخرى لاستعمال خدمة التعرف في الهاتف')}
   else if(c===7||c===6)toast('لم يُلتقط كلام؛ حاول مرة أخرى');else if(c==='perm'||c===9)toast('رُشد يحتاج إذن الميكروفون');else toast('تعذّر التعرف ('+c+')');vRender()};
 window.__vcPerm=ok=>{vRender();if(!ok)toast('لم يُمنح إذن الميكروفون')};
 document.addEventListener('click',e=>{if(e.target.closest('[data-vopen]')){e.preventDefault();vOpen()}});
