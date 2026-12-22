@@ -106,6 +106,7 @@ jobs:
           <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
           <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
           <uses-permission android:name="android.permission.READ_SMS" />
+          <uses-permission android:name="android.permission.RECORD_AUDIO" />
             <queries>
               <intent>
                 <action android:name="android.intent.action.MAIN" />
@@ -114,6 +115,9 @@ jobs:
               <intent>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.HOME" />
+              </intent>
+              <intent>
+                <action android:name="android.speech.RecognitionService" />
               </intent>
             </queries>
             <application
@@ -388,6 +392,10 @@ jobs:
           import android.database.Cursor;
           import java.security.MessageDigest;
           import android.webkit.JavascriptInterface;
+          import android.speech.RecognitionListener;
+          import android.speech.RecognizerIntent;
+          import android.speech.SpeechRecognizer;
+          import java.util.ArrayList;
           import android.webkit.ValueCallback;
           import android.webkit.WebChromeClient;
           import android.webkit.WebResourceRequest;
@@ -409,7 +417,9 @@ jobs:
           import org.json.JSONObject;
 
           public class MainActivity extends Activity {
-            private static final int REQ_OPEN = 1, REQ_SAVE = 2, REQ_LOC = 3, REQ_NOTIF = 4, REQ_SLEEP = 5, REQ_BT = 6, REQ_SMS = 7;
+            private static final int REQ_OPEN = 1, REQ_SAVE = 2, REQ_LOC = 3, REQ_NOTIF = 4, REQ_SLEEP = 5, REQ_BT = 6, REQ_SMS = 7, REQ_MIC = 8;
+            /* التسجيل بالصوت: يُفضَّل التعرف على الجهاز، والصوت لا يُحفظ */
+            private SpeechRecognizer sr;
             private String sharedText;
             /* رموز التحقق وكلمات المرور تُرفض هنا، فلا تصل إلى واجهة التطبيق أبداً */
             private static final java.util.regex.Pattern OTP = java.util.regex.Pattern.compile("(?i)otp|one[- ]?time|verification|passcode|password|\\bpin\\b|\\bcode\\b|رمز|كلمة (السر|المرور)|التحقق");
@@ -506,12 +516,68 @@ jobs:
             }
 
             @Override
-            protected void onPause() { super.onPause(); unregCompass(); if (web != null) web.onPause(); }
+            protected void onPause() { super.onPause(); unregCompass(); stopVoice(); if (web != null) web.onPause(); }
 
             @Override
             protected void onResume() { super.onResume(); if (compassOn) regCompass(); if (web != null) { web.onResume(); js("window.__resumed&&__resumed()"); } }
 
+            private boolean onDev() { return Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(this); }
+
+            private void stopVoice() { if (sr != null) { try { sr.destroy(); } catch (Exception e) { } sr = null; } }
+
+            private String firstResult(Bundle b) {
+              ArrayList<String> r = b == null ? null : b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+              return r != null && !r.isEmpty() && r.get(0) != null ? r.get(0) : "";
+            }
+
+            private void startVoice(boolean online) {
+              if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) { js("window.__vcErr&&__vcErr('perm')"); return; }
+              stopVoice();
+              try {
+                if (!online && onDev()) sr = SpeechRecognizer.createOnDeviceSpeechRecognizer(this);
+                else if (online && SpeechRecognizer.isRecognitionAvailable(this)) sr = SpeechRecognizer.createSpeechRecognizer(this);
+                else { js("window.__vcErr&&__vcErr('nodevice')"); return; }
+              } catch (Exception e) { js("window.__vcErr&&__vcErr('nodevice')"); return; }
+              Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+              i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+              i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ar");
+              i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+              i.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
+              i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 3000L);
+              i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 3000L);
+              sr.setRecognitionListener(new RecognitionListener() {
+                @Override public void onReadyForSpeech(Bundle b) { js("window.__vcReady&&__vcReady()"); }
+                @Override public void onBeginningOfSpeech() { }
+                @Override public void onRmsChanged(float v) { }
+                @Override public void onBufferReceived(byte[] b) { }
+                @Override public void onEndOfSpeech() { }
+                @Override public void onError(int e) { js("window.__vcErr&&__vcErr(" + e + ")"); stopVoice(); }
+                @Override public void onResults(Bundle b) { js("window.__vcDone&&__vcDone(" + JSONObject.quote(firstResult(b)) + ")"); stopVoice(); }
+                @Override public void onPartialResults(Bundle b) { js("window.__vcPart&&__vcPart(" + JSONObject.quote(firstResult(b)) + ")"); }
+                @Override public void onEvent(int t, Bundle b) { }
+              });
+              sr.startListening(i);
+            }
+
             class Bridge {
+              /* -1 لا تعرّف صوتي في الجهاز، 0 لا إذن للميكروفون، 1 جاهز عبر خدمة الهاتف، 2 جاهز على الجهاز دون إنترنت */
+              @JavascriptInterface
+              public int voiceState() {
+                boolean dev = onDev(), any = dev || SpeechRecognizer.isRecognitionAvailable(MainActivity.this);
+                if (!any) return -1;
+                if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return 0;
+                return dev ? 2 : 1;
+              }
+
+              @JavascriptInterface
+              public void voicePerm() { runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_MIC)); }
+
+              @JavascriptInterface
+              public void voiceStart(boolean online) { runOnUiThread(() -> startVoice(online)); }
+
+              @JavascriptInterface
+              public void voiceStop() { runOnUiThread(() -> { if (sr != null) sr.stopListening(); }); }
+
               @JavascriptInterface
               public boolean canAuth() {
                 KeyguardManager km = (KeyguardManager) getSystemService(KEYGUARD_SERVICE);
@@ -1072,6 +1138,8 @@ jobs:
                 js("window.__chlBtPerm&&__chlBtPerm(" + ok + ")");
               } else if (req == REQ_SMS) {
                 js("window.__smsPerm&&__smsPerm(" + ok + ")");
+              } else if (req == REQ_MIC) {
+                js("window.__vcPerm&&__vcPerm(" + ok + ")");
               }
             }
 
