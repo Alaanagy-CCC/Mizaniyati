@@ -856,9 +856,16 @@ const PR=[['fajr','الفجر'],['dhuhr','الظهر'],['asr','العصر'],['ma
 const HB=[{k:'am',n:'أذكار الصباح',i:'🌅'},{k:'pm',n:'أذكار المساء',i:'🌇'},{k:'nawm',n:'أذكار النوم',i:'🛏️'},{k:'witr',n:'صلاة الوتر',i:'🌙'},{k:'qiyam',n:'قيام الليل',i:'🌌'},{k:'qnt',n:'القنوت',i:'🤲'},{k:'duha',n:'ركعتا الضحى',i:'☀️'},{k:'tdb',n:'جلسة التدبر',i:'💭'},{k:'jm',n:'جلسة الجمعة',i:'🕌',fri:true},{k:'kahf',n:'قراءة سورة الكهف',i:'📖',fri:true},{k:'duaW',n:'الدعاء للزوجة',i:'💞',g:'dua'},{k:'duaK',n:'الدعاء للأبناء',i:'🧒',g:'dua'},{k:'duaM',n:'الدعاء للمسلمين',i:'🌍',g:'dua'},{k:'dawa',n:'الدعوة والأمر بالمعروف والنهي عن المنكر',i:'📣',g:'dawa'}];
 const DUA=HB.filter(h=>h.g==='dua');
 const GIVE_RE=/^(gifts?|هدايا.*|هدية|المصروف)$/i;
-const DK=[['salat','الصلاة على النبي صلى الله عليه وسلم','🤍'],['istighfar','الاستغفار','🌿'],['tasbih','التسبيح','📿'],['tahmid','التحميد','🌼'],['tahlil','التهليل','☝️'],['takbir','التكبير','📣']];
-const DKT=10,DKX={salat:30,istighfar:30};
-const dT=k=>DKX[k]||DKT;   // الصلاة على النبي صلى الله عليه وسلم والاستغفار 30، وغيرهما 10
+const DK=[['salat','الصلاة على النبي صلى الله عليه وسلم','🤍'],['istighfar','الاستغفار','🌿'],['subhd','سبحان الله وبحمده، سبحان الله العظيم','✨'],['tasbih','التسبيح','📿'],['tahmid','التحميد','🌼'],['tahlil','التهليل','☝️'],['takbir','التكبير','📣']];
+/* أهداف الأذكار بالتاريخ (قرار المؤسس 23 ديسمبر 2026): من 23 ديسمبر الاستغفار 151، و«سبحان الله وبحمده سبحان الله العظيم» 100،
+   والصلاة على النبي صلى الله عليه وسلم 30، وغيرها 10. وما قبل ذلك على الأهداف القديمة فلا تتغيّر تقارير الأشهر الماضية. */
+const DKT=10,DK_FROM='2026-12-23',DKX_OLD={salat:30,istighfar:30},DKX={salat:30,istighfar:151,subhd:100};
+let _kmap=null,_kn=-1,_kD=null;
+function keyOf(r){if(r&&r._k)return r._k;const n=Object.keys(D.days).length;if(!_kmap||_kn!==n||_kD!==D.days){_kmap=new WeakMap();for(const k in D.days)_kmap.set(D.days[k],k);_kn=n;_kD=D.days}return (r&&r._k)||_kmap.get(r)||null}
+const dT=(k,key)=>{const kk=key||sel;return((kk&&kk<DK_FROM)?DKX_OLD:DKX)[k]||DKT};
+const dTr=(k,r)=>dT(k,keyOf(r));
+const dkOn=(k,key)=>k!=='subhd'||(key||sel)>=DK_FROM;
+const DKd=r=>{const kk=keyOf(r);return DK.filter(([k])=>dkOn(k,kk))};
 const dkv=(r,k)=>(r.dk&&+r.dk[k])||0;
 const gDk=(v,n,k)=>G(v,dT(k)*n,dT(k)*n/2);          // الذكر: 10 أزرق، 5 فأكثر أسود
 const SN=[['fajr','ركعتا الفجر'],['dhuhr','بعد الظهر'],['maghrib','بعد المغرب'],['isha','بعد العشاء']];
@@ -885,7 +892,8 @@ const money=v=>{const a=api();return a?a.fmt(v)+' '+a.cur():(+v).toFixed(3)};
 
 let D=load(),sel=null,rng='week';
 function load(){try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v&&v.days){const c=Object.assign({work:40,wird:55,soc:60,dis:120},v.cfg||{});if(+c.wird===54&&!c.w55){c.wird=55;c.w55=1}return{days:v.days,cfg:c}}}catch(e){}return{days:{},cfg:{work:40,wird:55,soc:60,dis:120,w55:1}}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}
+let _saveN=0;
+function save(){_saveN++;try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}
 
 const pad=n=>String(n).padStart(2,'0');
 const dkey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -894,7 +902,7 @@ const addDays=(k,n)=>{const d=kdate(k);d.setDate(d.getDate()+n);return dkey(d)};
 const today=()=>dkey(new Date());
 const isFri=k=>kdate(k).getDay()===5;
 const day=k=>{const r=D.days[k]||(D.days[k]={});r.j=r.j||[];r.h=r.h||[];r.sn=r.sn||[];return r};
-const peek=k=>{const r=D.days[k]||{};return Object.assign({},r,{j:r.j||[],h:r.h||[],sn:r.sn||[],slpW:r.slp},slpFix(r.slpM!=null?r.slpM:r.slp,r.slpM!=null?'m':r.slp!=null?'w':''))};
+const peek=k=>{const r=D.days[k]||{};const o=Object.assign({},r,{j:r.j||[],h:r.h||[],sn:r.sn||[],slpW:r.slp},slpFix(r.slpM!=null?r.slpM:r.slp,r.slpM!=null?'m':r.slp!=null?'w':''));Object.defineProperty(o,'_k',{value:k,enumerable:false});return o};
 /* المادة 4: مدة نوم خارج المعقول (أقل من نصف ساعة أو أكثر من 14 ساعة) لا تدخل في المتوسطات وتُعرض للتحقق */
 const SLP_MIN=0.5*36e5,SLP_MAX=14*36e5;
 function slpFix(v,src){if(v==null)return{slp:null,slpSrc:''};if(+v<SLP_MIN||+v>SLP_MAX)return{slp:null,slpSrc:'',slpBad:+v};return{slp:v,slpSrc:src}}
@@ -908,10 +916,19 @@ const DL=()=>(+D.cfg.dis||120)*6e4;
 const habitsFor=k=>HB.filter(h=>!h.fri||isFri(k));
 const T=()=>Math.max(1,+D.cfg.wird||55);
 const wp=r=>r.wp!=null?+r.wp:(r.h.includes('wird')?T():0);
+/* تعويض الورد (قرار المؤسس 23 ديسمبر 2026): ما زاد على الهدف في يوم يُرجَع إلى أقرب يوم سابق ناقص ثم الذي قبله،
+   من 21 ديسمبر 2026. الصفحات المقروءة فعلاً تبقى كما سُجّلت، والتعويض يُحسب للهدف والنسب فقط. */
+const WC_FROM='2026-12-21';let _wcN=-1,_wcM=null,_wcD=null,_wcC=-1;
+function wcGet(){const nk=Object.keys(D.days).length;if(_wcM&&_wcN===_saveN&&_wcD===D.days&&_wcC===nk)return _wcM;const M=new Map(),G_=new Map(),t=T(),td=today(),def=[];
+  Object.keys(D.days).filter(k=>k>=WC_FROM&&k<=td).sort().forEach(k=>{const r=D.days[k];if(!trk(k))return;const w=wp(r);
+    if(w<t)def.push({k,need:t-w});
+    else if(w>t){let s_=w-t;for(let i=def.length-1;i>=0&&s_>0;i--){const d=def[i],g=Math.min(d.need,s_);d.need-=g;s_-=g;M.set(d.k,(M.get(d.k)||0)+g);G_.set(k,(G_.get(k)||[]).concat([[d.k,g]]));if(!d.need)def.splice(i,1)}}});
+  M.give=G_;_wcM=M;_wcN=_saveN;_wcD=D.days;_wcC=nk;return M}
+const wpC=r=>wp(r)+(wcGet().get(keyOf(r))||0);
 const cnt=(r,k)=>(r.cn&&+r.cn[k])||0;
 const socOk=r=>r.soc!=null&&r.soc<=(+D.cfg.soc||60)*60000;
 function score(k){const r=peek(k),hs=habitsFor(k),hasSoc=r.soc!=null;
-  return{done:r.j.length+r.sn.length+(brOk(r)?1:0)+DK.filter(([k])=>dkv(r,k)>=dT(k)).length+r.h.filter(x=>hs.some(h=>h.k===x)).length+(wp(r)>=T()?1:0)+CN.filter(c=>cnt(r,c.k)>0).length,total:6+SN.length+1+DK.length+hs.length+CN.length}}
+  return{done:r.j.length+r.sn.length+(brOk(r)?1:0)+DK.filter(([d])=>dkOn(d,k)&&dkv(r,d)>=dT(d,k)).length+r.h.filter(x=>hs.some(h=>h.k===x)).length+(wpC(r)>=T()?1:0)+CN.filter(c=>cnt(r,c.k)>0).length,total:6+SN.length+1+DK.filter(([d])=>dkOn(d,k)).length+hs.length+CN.length}}
 /* حصيلة الشهر المالي الحالي لتحدٍّ: كم مرة وقع من أيام الشهر حتى اليوم (أو من الجُمَع) */
 function monthOf(test,fri){const P=perOf(0),end=today()<P.to?today():P.to;let n=0,t=0;for(let k=P.from;k<=end;k=addDays(k,1)){if(fri&&!isFri(k))continue;t++;if(test(peek(k)))n++}return{n,t}}
 function mtag(test,fri,inline){const m=monthOf(test,fri);if(!m.t)return'';const g=G(m.n,m.t,m.t/2),txt=`${m.n} من ${m.t} ${fri?(m.t>2&&m.t<11?'جُمَع':'جمعة'):(m.t>2&&m.t<11?'أيام':'يوماً')} هذا الشهر`;
@@ -940,9 +957,9 @@ const hrs=ms=>(ms/36e5).toFixed(1)+'س';
 
 /* ---------- لقطة اليوم للواجهة: ما بقي من عبادات اليوم ---------- */
 window.__chlToday=function(){D=load();const k=today(),r=peek(k),c=scr3(r),L=[];
-  const w=wp(r);if(w<T())L.push(['الورد',`ناقص ${T()-w} صفحة`]);
+  const w=wpC(r);if(w<T())L.push(['الورد',`ناقص ${T()-w} صفحة`]);
   if(r.j.length<5)L.push(['الجماعة',`ناقص ${5-r.j.length}`]);
-  const dl=DK.reduce((a,[d])=>a+Math.max(0,dT(d)-dkv(r,d)),0);if(dl)L.push(['الأذكار',`ناقص ${dl}`]);
+  const dl=DKd(r).reduce((a,[d])=>a+Math.max(0,dTr(d,r)-dkv(r,d)),0);if(dl)L.push(['الأذكار',`ناقص ${dl}`]);
   if(r.sn.length<4)L.push(['السنن',`ناقص ${4-r.sn.length}`]);
   if(!r.h.includes('am'))L.push(['أذكار الصباح','لم تُسجَّل']);if(!r.h.includes('pm'))L.push(['أذكار المساء','لم تُسجَّل']);
   if(!r.h.includes('witr'))L.push(['الوتر','لم يُسجَّل']);if(!brOk(r))L.push(['برّ الوالدين','لم يُسجَّل']);
@@ -988,10 +1005,10 @@ const SC=[
   ['c2','ثلاث صلوات جماعة على الأقل',r=>r.j.length>=3],
   ['c3','الجمعة: التبكير ساعة، وجلسة الجمعة ساعة',(r,k)=>isFri(k)?(r.jEarly==='h'&&r.jmD==='h'):null],
   ['c4','النوافل: الرواتب الأربع والوتر وقيام الليل',r=>r.sn.length>=4&&['witr','qiyam'].every(x=>r.h.includes(x))],
-  ['c5','الورد: 55 وجهاً (ختمة كل 11 يوماً)',r=>wp(r)>=T()],
+  ['c5','الورد: 55 وجهاً (ختمة كل 11 يوماً)، ويُعوَّض النقص بزيادة الأيام التالية',r=>wpC(r)>=T()],
   ['c6','أذكار الصباح والمساء',r=>r.h.includes('am')&&r.h.includes('pm')],
   ['c7','أذكار الصلاة بعد الصلوات الخمس',r=>(r.pd||[]).length>=5],
-  ['c8','الصلاة على النبي صلى الله عليه وسلم والاستغفار 30 لكلٍّ',r=>dkv(r,'salat')>=30&&dkv(r,'istighfar')>=30],
+  ['c8','الصلاة على النبي صلى الله عليه وسلم 30، والاستغفار 151 (30 قبل 23 ديسمبر 2026)',r=>dkv(r,'salat')>=dTr('salat',r)&&dkv(r,'istighfar')>=dTr('istighfar',r)],
   ['c9','الدعاء للزوجة والأبناء والمسلمين',r=>DUA.every(d=>r.h.includes(d.k))],
   ['c10','الضحى غِبّاً: نحو نصف أيام الشهر، لا أقل ولا أكثر (40–60٪)',null]];
 /* بند شهري: يُقاس بنسبة الأيام لا باليوم الواحد */
@@ -1049,8 +1066,8 @@ function paHtml(r){const n=PA(r);
 function dawaHtml(r){const on=r.h.includes('dawa');
   return `<div class="set-row" style="display:block"><div style="display:flex;align-items:center;gap:10px"><button class="chl-ck${on?' on':''}" data-h="dawa" aria-pressed="${on}" aria-label="الدعوة">${on?'✓':''}</button><span style="flex:1;min-width:0" data-h="dawa"><span class="t1" style="display:block;white-space:normal">📣 الدعوة والأمر بالمعروف والنهي عن المنكر</span></span>${mtag(x=>x.h.includes('dawa'))}</div>
     <input class="fin-in" id="chlDw" value="${esc(r.dawa||'')}" placeholder="جملة بسيطة: ماذا قلت أو فعلت اليوم؟" aria-label="الدعوة اليوم" style="margin:8px 0 0"></div>`}
-function wirdHtml(r){const pages=wp(r);
-  return `<div class="set-row chl-wrap"><div class="top"><span class="ic">📖</span><span class="g"><span class="t1" style="display:block">الورد اليومي</span><span class="t2"><span class="num">${pages}</span> من <span class="num">${T()}</span> صفحة · <b class="${GC[gW(pages,1)]}">${Math.min(100,pc(pages,T()))}٪</b>${mtag(x=>wp(x)>=T(),false,true)}</span></span>
+function wirdHtml(r){const pages=wp(r),W_=wcGet(),cr=W_.get(keyOf(r)||sel)||0,gv=W_.give.get(keyOf(r)||sel)||[],pc_=pages+cr,fd=k=>{const d=kdate(k);return WDN[d.getDay()]+' '+d.getDate()};
+  return `<div class="set-row chl-wrap"><div class="top"><span class="ic">📖</span><span class="g"><span class="t1" style="display:block">الورد اليومي</span><span class="t2"><span class="num">${pages}</span>${cr?` <span class="pc-b">+${cr} تعويض</span>`:''} من <span class="num">${T()}</span> صفحة · <b class="${GC[gW(pc_,1)]}">${Math.min(100,pc(pc_,T()))}٪</b>${mtag(x=>wpC(x)>=T(),false,true)}</span>${gv.length?`<span class="t2" style="display:block;white-space:normal">↩︎ الزيادة عوّضت: ${gv.map(([k,g])=>`${fd(k)} (${g})`).join('، ')}</span>`:''}</span>
       <button class="chl-pm" data-wp="-1" aria-label="إنقاص صفحة">−</button><input class="chl-num" id="chlWp" inputmode="numeric" value="${pages||''}" placeholder="0" aria-label="عدد الصفحات"><button class="chl-pm" data-wp="1" aria-label="زيادة صفحة">+</button></div>
       <div class="chl-pbar"><i style="width:${Math.min(100,pc(pages,T()))}%"></i></div>
       ${pages<T()?`<button class="chl-chip" data-wp="full" style="margin-top:10px">✓ أتممت ورد اليوم (${T()} صفحة)</button>`:''}</div>`}
@@ -1065,8 +1082,8 @@ function blockOf(k,r){
   if(k==='wird')return['',wirdHtml(r)+khHtml()];
   if(k==='duha')return['',duhaHtml(r)];
   if(k==='jm'){if(!isFri(sel))return null;return['🕌 يوم الجمعة',friHtml(r)]}
-  if(k==='dk')return[`الأذكار المطلقة خلال اليوم <span class="t2" style="font-size:.78rem;font-weight:400;display:block">غير أذكار ختام الصلاة؛ تلك تُسجَّل بزر «📿 أذكار الصلاة» تحت كل صلاة</span>`,DK.map(([d,n,i])=>{const v=dkv(r,d),g=gDk(v,1,d);
-    return `<div class="set-row" style="gap:6px"><span class="ic">${i}</span><span style="flex:1;min-width:0"><span class="t1" style="display:block;white-space:normal">${n}</span><span class="t2"><b class="${GC[g]}">${v} من ${dT(d)}</b>${mtag(x=>dkv(x,d)>=dT(d),false,true)}</span></span><button class="chl-pm" data-dk="${d}" data-d="-1" aria-label="إنقاص">−</button><input class="chl-num" data-dkin="${d}" inputmode="numeric" value="${v||''}" placeholder="0" aria-label="${n}" style="width:40px;padding:7px 2px"><button class="chl-pm" data-dk="${d}" data-d="1" aria-label="زيادة">+</button></div>`}).join('')];
+  if(k==='dk')return[`الأذكار المطلقة خلال اليوم <span class="t2" style="font-size:.78rem;font-weight:400;display:block">غير أذكار ختام الصلاة؛ تلك تُسجَّل بزر «📿 أذكار الصلاة» تحت كل صلاة</span>`,DK.filter(([d])=>dkOn(d,sel)).map(([d,n,i])=>{const v=dkv(r,d),g=gDk(v,1,d);
+    return `<div class="set-row" style="gap:6px"><span class="ic">${i}</span><span style="flex:1;min-width:0"><span class="t1" style="display:block;white-space:normal">${n}</span><span class="t2"><b class="${GC[g]}">${v} من ${dT(d)}</b>${mtag(x=>dkv(x,d)>=dTr(d,x),false,true)}</span></span><button class="chl-pm" data-dk="${d}" data-d="-1" aria-label="إنقاص">−</button><input class="chl-num" data-dkin="${d}" inputmode="numeric" value="${v||''}" placeholder="0" aria-label="${n}" style="width:40px;padding:7px 2px"><button class="chl-pm" data-dk="${d}" data-d="1" aria-label="زيادة">+</button></div>`}).join('')];
   if(k==='cn')return['فضائل الصلاة',CN.map(c=>{const v=cnt(r,c.k);
     return `<div class="set-row" style="gap:6px"><span class="ic">${c.i}</span><span style="flex:1;min-width:0"><span class="t1" style="display:block;white-space:normal">${c.n}</span><span class="t2">${v?`<span class="num">${v}</span> ${v===1?'مرة':v===2?'مرتان':v<=10?'مرات':'مرة'}`:'لم تُسجَّل اليوم'}${mtag(x=>cnt(x,c.k)>0,false,true)}</span></span><button class="chl-pm" data-cn="${c.k}" data-d="-1" aria-label="إنقاص">−</button><input class="chl-num" data-cnin="${c.k}" inputmode="numeric" value="${v||''}" placeholder="0" aria-label="${c.n}" style="width:40px;padding:7px 2px"><button class="chl-pm" data-cn="${c.k}" data-d="1" aria-label="زيادة">+</button></div>`}).join('')];
   if(k==='dua')return['الدعاء',DUA.map(d=>hbRow(r,d)).join('')];
@@ -1095,9 +1112,9 @@ function roomBody(id,r){const fri=isFri(sel),P=p=>[prayed(r,p),(r.pt||[]).includ
   else if(id==='asr'){L(prayHtml(r,['asr']));L(hbRow(r,hbOf('pm')));ck=[...P('asr'),r.h.includes('pm')]}
   else if(id==='maghrib'){L(prayHtml(r,['maghrib'])+snChip(r,'maghrib'));ck=[...P('maghrib'),r.sn.includes('maghrib')]}
   else if(id==='isha'){L(prayHtml(r,['isha'])+snChip(r,'isha'));L(['witr','qnt','qiyam','nawm'].map(k=>hbRow(r,hbOf(k))).join(''));ck=[...P('isha'),r.sn.includes('isha'),...['witr','qnt','qiyam','nawm'].map(k=>r.h.includes(k))]}
-  else if(id==='quran'){B('wird');L(hbRow(r,hbOf('tdb')));ck=[wp(r)>=T(),r.h.includes('tdb')]}
+  else if(id==='quran'){B('wird');L(hbRow(r,hbOf('tdb')));ck=[wpC(r)>=T(),r.h.includes('tdb')]}
   else{B('dk');B('cn');B('birr');B('dawa');B('dua');
-    ck=[dkv(r,'salat')>=30&&dkv(r,'istighfar')>=30,brOk(r),r.h.includes('dawa'),DUA.every(d=>r.h.includes(d.k))]}
+    ck=[dkv(r,'salat')>=dT('salat')&&dkv(r,'istighfar')>=dT('istighfar'),brOk(r),r.h.includes('dawa'),DUA.every(d=>r.h.includes(d.k))]}
   return{h,done:ck.filter(Boolean).length,tot:ck.length}}
 function roomsHtml(r){const isT=sel===today(),cur=isT?roomNow():null;if(ROPEN.k!==sel)ROPEN={k:sel,s:{}};
   return `<div class="t2" style="margin:14px 4px 0;white-space:normal">كل وقت في غرفة واحدة، بأعماله كلها${isT?'، وغرفة الوقت الحاضر مفتوحة':''}. والحساب والرتب والأوزان كما هي.</div>`+ROOMS.map(([id,t,tz])=>{const b=roomBody(id,r);if(!b.h)return'';
@@ -1354,10 +1371,10 @@ const MI=[ // [مفتاح، اسم، رتبة البند، دالة: [المنج
   ['nawm','أذكار النوم','nawm',r=>[r.h.includes('nawm')?1:0,1]],
   ['qiyam','قيام الليل','qiyam',r=>[r.h.includes('qiyam')?1:0,1]],
   ['duha','ركعتا الضحى','duha',r=>[r.h.includes('duha')?1:0,1]],
-  ['wird','الورد اليومي','wird',r=>[Math.min(wp(r),T()),T()]],
+  ['wird','الورد اليومي','wird',r=>[Math.min(wpC(r),T()),T()]],
   ['tdb','جلسة التدبر','tdb',r=>[r.h.includes('tdb')?1:0,1]],
   ['kahf','سورة الكهف','kahf',(r,k)=>isFri(k)?[r.h.includes('kahf')?1:0,1]:null],
-  ['dk','الأذكار العشرية','dk',r=>[DK.reduce((a,[d])=>a+Math.min(dkv(r,d),dT(d)),0),DK.reduce((a,[d])=>a+dT(d),0)]],
+  ['dk','الأذكار العشرية','dk',r=>[DKd(r).reduce((a,[d])=>a+Math.min(dkv(r,d),dTr(d,r)),0),DKd(r).reduce((a,[d])=>a+dTr(d,r),0)]],
   ['dua','الدعاء للأهل والمسلمين','dua',r=>[DUA.filter(d=>r.h.includes(d.k)).length,DUA.length]]];
 const MIF={pray:'j',fajrJ:'j',masjid:'pp',ptime:'pt',birr:'birr',dawa:'dawa',witr:'witr',qnt:'qnt',sn:'sn',am:'am',pm:'pm',nawm:'nawm',qiyam:'qiyam',duha:'duha',wird:'wird',tdb:'tdb',kahf:'kahf',dk:'dk',dua:'dua'};
 const SCF={c1:['pp','pt'],c2:['j'],c3:['jmD'],c4:['sn','witr','qiyam'],c5:['wird'],c6:['am','pm'],c7:['pd'],c8:['dk'],c9:['dua'],c10:['duha']};
@@ -1753,7 +1770,7 @@ function monthPost(out,ks,end,off){
     if(h1.length>=5&&h2.length>=5){const a=x=>Math.round(x.reduce((p,k)=>p+heartOf(peek(k)),0)/x.length*100),A1=a(h1),A2=a(h2);
       S4.push({h:'أول الشهر وآخره',p:[`ميزان العبادة في النصف الأول ${A1}٪، وفي النصف الثاني ${tk(A2>=A1?'b':'r',A2+'٪')}.${A2<A1-7?' فتورك يبدأ في النصف الثاني؛ فاجعل عزمك القادم يشدّ آخر الشهر.':A2>A1+7?' تبدأ ثم تشتد، بارك الله لك.':''}`]})}}
   {const st=(test)=>{let best=0,c=0,bk=null,s=null;ks.forEach(k=>{if(trk(k)&&test(peek(k))){c++;if(c===1)s=k;if(c>best){best=c;bk=s}}else c=0});return[best,bk]};
-    const b=[['الجماعة كاملة (5)',x=>x.j.length>=5],['الوتر',x=>x.h.includes('witr')],['الورد كاملاً',x=>wp(x)>=T()]].map(([n,f])=>{const[v,s]=st(f);return v>=2?`${n}: ${v===2?'يومان متتاليان':dN(v)+' متتالية'}، بدأت ${L(s)}`:''}).filter(Boolean);
+    const b=[['الجماعة كاملة (5)',x=>x.j.length>=5],['الوتر',x=>x.h.includes('witr')],['الورد كاملاً',x=>wpC(x)>=T()]].map(([n,f])=>{const[v,s]=st(f);return v>=2?`${n}: ${v===2?'يومان متتاليان':dN(v)+' متتالية'}، بدأت ${L(s)}`:''}).filter(Boolean);
     if(b.length)S4.push({h:'أطول مواظبة هذا الشهر',b})}
   {const mins=t=>{if(!t)return null;const[h,m]=t.split(':').map(Number);return h*60+m};
     const late=r=>{const m=mins(r.slpA);return m==null?null:m<300?1:m>=1080?0:null};
@@ -1839,7 +1856,7 @@ function build(r,off){
   {const g=gJ(jd,nd),d5=V.filter(x=>x.j.length>=5).length,d3=V.filter(x=>x.j.length>=3&&x.j.length<5).length,d0=nd-d5-d3;
    W.push({h:'صلاة الجماعة',p:['«صلاة الجماعة تفضل صلاة الفذ بسبع وعشرين درجة» (متفق عليه).',nd===1?`صلّيت ${tk(g,`${jd} من 5`)} في جماعة.`:`صلّيت ${jd} صلاة في جماعة من ${nd*5}، بمتوسط ${(jd/nd).toFixed(1)} يومياً، بنسبة ${tk(g,pc(jd,nd*5)+'٪')}.`,
      nd>1?`أيام الصلوات الخمس كاملة: ${tk('b',d5)}، وأيام ثلاث صلوات أو أربع: ${tk('k',d3)}، وأيام أقل من ثلاث: ${tk('r',d0)}.`:''].filter(Boolean),b:nd>1?prayB:[]})}
-  const pages=V.reduce((a,x)=>a+wp(x),0),cap=V.reduce((a,x)=>a+Math.min(wp(x),T()),0),full=V.filter(x=>wp(x)>=T()).length;
+  const pages=V.reduce((a,x)=>a+wp(x),0),cap=V.reduce((a,x)=>a+Math.min(wpC(x),T()),0),full=V.filter(x=>wpC(x)>=T()).length;
   {const g=gW(pages,nd);
    W.push({h:'الورد اليومي',p:[nd===1?`قرأت ${tk(g,`${pages} من ${T()} صفحة`)}، بنسبة ${tk(g,Math.min(100,pc(pages,T()))+'٪')}.`:`قرأت ${nf(pages)} صفحة من ${nf(T()*nd)} (هدف ${T()} صفحة × ${nd} يوماً)، بمتوسط ${(pages/nd).toFixed(1)} صفحة يومياً، بنسبة ${tk(g,Math.min(100,pc(pages,T()*nd))+'٪')}.`,
      nd>1?`أتممت الورد كاملاً في ${tk(gV(full,nd),`${full} من ${nd}`)} يوماً.`:'',
@@ -1858,8 +1875,8 @@ function build(r,off){
    const notes=nd<=31?bd.map(k=>{const b=peek(k).br;const ty=(b.t||[]).map(t=>(BR.find(x=>x[0]===t)||[0,t])[1]).join('، ');return `${kdate(k).toLocaleDateString('ar-u-nu-latn',{day:'numeric',month:'long'})}: ${[ty,b.n].filter(Boolean).join(' · ')}`}):[];
    W.push({h:'برّ الوالدين',p:[nd===1?(bd.length?tk('b','بررت والديك اليوم، تقبّل الله منك.'):tk('r','لم يُسجَّل البر اليوم.')):`بررت والديك في ${tk(g,`${bd.length} من ${nd}`)} يوماً، بنسبة ${tk(g,pc(bd.length,nd)+'٪')}.`,
      Object.keys(tc).length?`الأنواع: ${BR.filter(x=>tc[x[0]]).map(x=>`${x[1]} ${tc[x[0]]}`).join('، ')}.`:''].filter(Boolean),b:notes})}
-  {const {V,nd}=FV('dk'),b=DK.map(([k,n])=>{const t=V.reduce((a,x)=>a+Math.min(dkv(x,k),dT(k)),0),full=V.filter(x=>dkv(x,k)>=dT(k)).length,raw=V.reduce((a,x)=>a+dkv(x,k),0);
-      return nd===1?`${n}: ${tk(gDk(dkv(V[0],k),1,k),`${dkv(V[0],k)} من ${dT(k)}`)}`:`${n}: أتممت الهدف (${dT(k)}) في ${tk(gV(full,nd),`${full} من ${nd}`)} يوماً، ومجموعه ${raw} مرة`});
+  {const {V,nd}=FV('dk'),b=DK.map(([k,n])=>{const VV=V.filter(x=>dkOn(k,keyOf(x)));if(!VV.length)return'';const t=VV.reduce((a,x)=>a+Math.min(dkv(x,k),dTr(k,x)),0),full=VV.filter(x=>dkv(x,k)>=dTr(k,x)).length,raw=VV.reduce((a,x)=>a+dkv(x,k),0);
+      return nd===1?`${n}: ${tk(G(dkv(VV[0],k),dTr(k,VV[0]),dTr(k,VV[0])/2),`${dkv(VV[0],k)} من ${dTr(k,VV[0])}`)}`:`${n}: أتممت الهدف (${[...new Set(VV.map(x=>dTr(k,x)))].join(' ثم ')}) في ${tk(gV(full,nd),`${full} من ${nd}`)} يوماً، ومجموعه ${raw} مرة`});
     W.push({h:'الأذكار اليومية',p:['الهدف اليومي: الصلاة على النبي صلى الله عليه وسلم والاستغفار 30 لكلٍّ، وبقية الأذكار 10.'],b})}
   {const {V,nd}=FV('am'),am=V.filter(x=>x.h.includes('am')).length,pm=V.filter(x=>x.h.includes('pm')).length;
   W.push({h:'أذكار الصباح والمساء',p:[`أذكار الصباح ${tk(gV(am,nd),`${am} من ${nd}`)} (${pc(am,nd)}٪)، وأذكار المساء ${tk(gV(pm,nd),`${pm} من ${nd}`)} (${pc(pm,nd)}٪).`]});
@@ -1922,7 +1939,7 @@ function build(r,off){
   half('stp','في نصف الأيام الأكثر حركة','في الأيام الأقل حركة');
   if(A){const ds=past.filter(k=>peek(k).slp!=null);if(ds.length>=14){const sh=ds.filter(k=>peek(k).slp<6*36e5),lg=ds.filter(k=>peek(k).slp>=6*36e5);
     if(sh.length>=5&&lg.length>=5){const avE=a=>a.reduce((p,k)=>p+A.dayExpense(k),0)/a.length;X.push(`بعد الليالي الأقل من 6 ساعات نوم: متوسط صرفك ${money(avE(sh))}، مقابل ${money(avE(lg))} بعد الليالي الأطول. ترابط لا سبب.`)}}}
-  {const ds=past.filter(k=>peek(k).scr!=null),dn=ds.filter(k=>wp(peek(k))>=T()),nn=ds.filter(k=>wp(peek(k))<T());
+  {const ds=past.filter(k=>peek(k).scr!=null),dn=ds.filter(k=>wpC(peek(k))>=T()),nn=ds.filter(k=>wpC(peek(k))<T());
     if(dn.length>=5&&nn.length>=5){const a=x=>x.reduce((p,k)=>p+peek(k).scr,0)/x.length;X.push(`في الأيام التي أتممت فيها الورد كان متوسط وقت الشاشة ${fmtH(a(dn))}، مقابل ${fmtH(a(nn))} في غيرها.`)}}
   /* م32: كل بند من بدء تسجيل خانته */
   const fp=(f,cnt_,den)=>{const F=FV(f);return F.nd?pc(cnt_(F.V),den(F.nd)):null},hh=k=>V_=>V_.filter(x=>x.h.includes(k)).length;
@@ -1953,7 +1970,7 @@ const GLEG=`<div class="t2 g-leg"><b class="pc-b">أزرق</b> الهدف كام
 /* ميزان الأبعاد الأربعة: القلبي والنفسي والجسدي والاقتصادي */
 function heartOf(r){const W_={1:3,2:2,3:1},on=k=>r.h.includes(k)?1:0;
   const it=[['pray',Math.min(r.j.length,5)/5],['birr',brOk(r)?1:0],['dawa',on('dawa')],['witr',on('witr')],['sn',Math.min(r.sn.length,4)/4],['am',on('am')],['pm',on('pm')],['nawm',on('nawm')],
-    ['qiyam',on('qiyam')],['duha',on('duha')],['wird',Math.min(wp(r),T())/T()],['dua',DUA.filter(d=>r.h.includes(d.k)).length/DUA.length],['dk',DK.reduce((a,[k])=>a+Math.min(dkv(r,k),dT(k))/dT(k),0)/DK.length]];
+    ['qiyam',on('qiyam')],['duha',on('duha')],['wird',Math.min(wpC(r),T())/T()],['dua',DUA.filter(d=>r.h.includes(d.k)).length/DUA.length],['dk',(L_=>L_.reduce((a,[k])=>a+Math.min(dkv(r,k),dTr(k,r))/dTr(k,r),0)/L_.length)(DKd(r))]];
   let a=0,w=0;it.forEach(([k,v])=>{const x=W_[tierOf(k)]||1;a+=x*v;w+=x});return w?a/w:0}
 /* العطاء: الهدايا والهدايا الخاصة والمصروف — يشمل الاستثنائي لأنه عطاء فعلي */
 function giveIds(){if(Array.isArray(D.cfg.give))return D.cfg.give;const A=api();return A&&A.expCats?A.expCats().filter(c=>GIVE_RE.test(String(c.name||'').trim())).map(c=>c.id):[]}
@@ -2360,7 +2377,7 @@ $id('chl').addEventListener('click',e=>{
 });
 /* حفظ فوري أثناء الكتابة (22 ديسمبر 2026): كان الرقم المكتوب لا يُحفظ إلا عند الخروج من الخانة،
    فإذا أُغلق التطبيق أو رُجع للخلف قبل ذلك ضاع. الآن يُحفظ مع كل حرف دون إعادة رسم، والحساب المشتق يبقى عند «change». */
-let chlSaveT=null;const chlSoon=()=>{clearTimeout(chlSaveT);chlSaveT=setTimeout(()=>{save();try{updateStrip()}catch(e){}},250)};
+let chlSaveT=null;const chlSoon=()=>{clearTimeout(chlSaveT);chlSaveT=setTimeout(()=>{chlSaveT=null;save();try{updateStrip()}catch(e){}},250)};
 $id('chl').addEventListener('input',e=>{const t=e.target,id=t.id,v=t.value,N=()=>Math.max(0,Math.round(+v||0));if(!t||t.closest('#vcWrap'))return;let r;
   if(t.dataset.dkin){r=day(sel);r.dk=r.dk||{};r.dk[t.dataset.dkin]=N()}
   else if(t.dataset.cnin){r=day(sel);r.cn=r.cn||{};r.cn[t.dataset.cnin]=N()}
@@ -2374,7 +2391,10 @@ $id('chl').addEventListener('input',e=>{const t=e.target,id=t.id,v=t.value,N=()=
   else return;
   chlSoon()});
 /* عند مغادرة الصفحة أو إخفاء التطبيق: تُغلق الخانة المفتوحة فيُحفظ ما فيها ويُحسب المشتق */
-const chlFlush=()=>{const a=document.activeElement;if(a&&$id('chl')&&$id('chl').contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)){try{a.dispatchEvent(new Event('change',{bubbles:true}))}catch(e){}a.blur()}clearTimeout(chlSaveT);try{save()}catch(e){}};
+/* لا يحفظ إلا إذا كانت هناك كتابة معلّقة أو خانة مفتوحة؛ فلا يكتب فوق بيانات استُعيدت من ملف أثناء فتح الصفحة */
+const chlFlush=()=>{const a=document.activeElement,pend=!!chlSaveT;clearTimeout(chlSaveT);chlSaveT=null;
+  if(a&&$id('chl')&&$id('chl').contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)){try{a.dispatchEvent(new Event('change',{bubbles:true}))}catch(e){}a.blur()}
+  else if(pend){try{save()}catch(e){}}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)chlFlush()});
 window.addEventListener('pagehide',chlFlush);
 $id('chl').addEventListener('change',e=>{
