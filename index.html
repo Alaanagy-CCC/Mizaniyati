@@ -3618,7 +3618,7 @@ const TEN_GC={b:'pc-b',k:'pc-k',r:'pc-r','':''};
    تُسجَّل الحركتان تحويلين عبر حساب «ياسر» (لا دخل ولا مصروف)، برقم مبادلة واحد، فيبقى رصيد ياسر صفرًا إذا تساوى الطرفان. */
 const swCfg=()=>{const c=S.settings.swap=S.settings.swap||{};if(!c.name)c.name='ياسر';if(c.d1==null)c.d1=20;if(c.d2==null)c.d2=25;
   /* يُفضَّل حساب «دين ياسر» (اقتراح المؤسس 24 ديسمبر 2026)، ويُنقل إليه الإعداد مرة واحدة إن كان مختارًا غيره تلقائيًا */
-  const dy=S.settings.accounts.find(x=>/دين\s*ياسر/.test(x.name||''));
+  const dy=S.settings.accounts.find(x=>/دين/.test(x.name||'')&&/ياسر|yasser|yaser/i.test(x.name||''));
   if(!c.party){const a=dy||S.settings.accounts.find(x=>/ياسر|yasser|yaser/i.test(x.name||''));if(a)c.party=a.id}
   else if(dy&&!c.dyMig&&c.party!==dy.id){c.dyMig=1;c.party=dy.id;try{saveSettings()}catch(e){}}
   return c};
@@ -3642,6 +3642,7 @@ function swNew(editSw){const c=swCfg(),A_=swAccs(),E=editSw?swLegs(editSw):null,
   const pv=(v,d)=>v!=null&&isFinite(v)?String(+(+v).toFixed(3)):d,eNote=ea?String(ea.note||'').split(' · ').slice(2).join(' · '):'';
   openSheet(`<h2>💱 ${E?'تعديل المبادلة '+esc(editSw):'مبادلة جديدة مع '+esc(c.name)}</h2>
     <p class="note">يدًا بيد: اتفقتما على السعر الآن، وكلٌّ يحوّل في اللحظة نفسها. تُسجَّل حركتان مرتبطتان برقم واحد، ولا تُحسب دخلًا ولا مصروفًا.</p>
+    <div class="t2" style="margin:4px 0 8px">حساب التسوية: <b>${esc((accById(c.party).icon||'')+' '+accById(c.party).name)}</b> · يُغيَّر من «الإعداد» في صفحة المبادلة</div>
     <label class="field"><span>التاريخ</span><input id="swD" type="date" value="${ea?ea.date:todayStr()}"></label>
     <label class="field"><span>من حسابي هنا</span><select id="swHere">${opt(here,c.party)}</select></label>
     <label class="field"><span>المبلغ الذي خرج من حسابي (بعملة حسابي)</span><input id="swOut" inputmode="decimal" placeholder="0" value="${ea?pv(fromAmt(ea),''):''}"></label>
