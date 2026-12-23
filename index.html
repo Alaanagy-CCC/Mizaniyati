@@ -3613,6 +3613,69 @@ function tenState(){const c=tenCfg(),cp=curPeriod(),ks=Object.keys(S.months).fil
   return{H,cur,avg,cap,day,med,manual:+c.cap>0}}
 function tenGrade(spent,cap,day){if(!cap)return'';const pace=cap*Math.min(day||10,10)/10;return spent<=pace?'b':spent<=cap?'k':'r'}
 const TEN_GC={b:'pc-b',k:'pc-k',r:'pc-r','':''};
+/* ---------- مبادلة العملة مع شخص (ياسر) — قرار المؤسس 23 ديسمبر 2026 ----------
+   صرف يدًا بيد: في اللحظة نفسها يتفقان على السعر، فيحوّل ياسر الجنيه إلى حسابي في مصر، وأحوّل أنا ما يقابله هنا إلى حسابه.
+   تُسجَّل الحركتان تحويلين عبر حساب «ياسر» (لا دخل ولا مصروف)، برقم مبادلة واحد، فيبقى رصيد ياسر صفرًا إذا تساوى الطرفان. */
+const swCfg=()=>{const c=S.settings.swap=S.settings.swap||{};if(!c.name)c.name='ياسر';if(c.d1==null)c.d1=20;if(c.d2==null)c.d2=25;
+  if(!c.party){const a=S.settings.accounts.find(x=>/ياسر|yasser|yaser/i.test(x.name||''));if(a)c.party=a.id}return c};
+const swBase=(v,c)=>c===baseCur()?+v:+v*rateOf(c);
+const swAccs=()=>S.settings.accounts.filter(a=>!a.archived);
+function swMonth(mk){const c=swCfg(),P=c.party;if(!P)return null;const L=allTx().filter(t=>t.date&&t.date.slice(0,7)===mk&&t.type==='transfer'&&(t.to===P||t.acc===P));
+  let sent=0,recv=0,recvParty=0;const there=new Set();
+  L.forEach(t=>{if(t.to===P)sent+=toAmt(t);if(t.acc===P){recvParty+=fromAmt(t);recv+=toAmt(t);there.add(accCur(accById(t.to)))}});
+  const other=allTx().filter(t=>t.date&&t.date.slice(0,7)===mk&&t.type!=='transfer'&&(t.acc===P||/ياسر|yasser/i.test(t.note||'')));
+  return{mk,L,sent,recv,recvParty,rate:recvParty>0?recv/recvParty:null,thereCur:[...there][0]||'EGP',other,cur:accCur(accById(P))}}
+function swStrip(){if(S.period!==curPeriod())return'';const c=swCfg();if(!c.party)return'';const d=+todayStr().slice(8),inW=d>=c.d1&&d<=c.d2;
+  let bal=0;try{bal=accBal(accById(c.party))}catch(e){}const off=Math.abs(bal)>0.009;if(!inW&&!off)return'';const m=swMonth(todayStr().slice(0,7)),pc=accCur(accById(c.party));
+  return `<button class="slh-strip" data-action="swap"><span>💱</span><span class="g">مبادلة ${esc(c.name)} هذا الشهر${inW?` · من ${c.d1} إلى ${c.d2}`:''}</span><span class="t2">أرسلت ${moneyC(m.sent,pc)} · وصلني ${moneyC(m.recv,m.thereCur)} · <b class="${off?'pc-r':'pc-b'}">${off?'باقي '+fmtC(bal,pc):'متطابق ✓'}</b> ›</span></button>`}
+function swNew(){const c=swCfg(),A_=swAccs(),opt=(sel_,ex)=>A_.filter(a=>a.id!==ex).map(a=>`<option value="${esc(a.id)}"${a.id===sel_?' selected':''}>${esc((a.icon||'')+' '+a.name)} · ${esc(accCur(a))}</option>`).join('');
+  const here=c.here||(A_.find(a=>a.id!==c.party&&accCur(a)===baseCur())||{}).id,there=c.there||(A_.find(a=>accCur(a)==='EGP')||{}).id;
+  openSheet(`<h2>💱 مبادلة جديدة مع ${esc(c.name)}</h2>
+    <p class="note">يدًا بيد: اتفقتما على السعر الآن، وكلٌّ يحوّل في اللحظة نفسها. تُسجَّل حركتان مرتبطتان برقم واحد، ولا تُحسب دخلًا ولا مصروفًا.</p>
+    <label class="field"><span>التاريخ</span><input id="swD" type="date" value="${todayStr()}"></label>
+    <label class="field"><span>من حسابي هنا</span><select id="swHere">${opt(here,c.party)}</select></label>
+    <label class="field"><span>المبلغ الذي خرج من حسابي (بعملة حسابي)</span><input id="swOut" inputmode="decimal" placeholder="0"></label>
+    <label class="field"><span>وصل إلى حساب ${esc(c.name)} (${esc(accCur(accById(c.party)))})، ويُترك فارغًا إن كانت العملة نفسها</span><input id="swMid" inputmode="decimal" placeholder=""></label>
+    <label class="field"><span>حسابي في مصر</span><select id="swThere">${opt(there,c.party)}</select></label>
+    <label class="field"><span>المبلغ الذي وصلني هناك (بعملة الحساب)</span><input id="swIn" inputmode="decimal" placeholder="0"></label>
+    <div class="t2" id="swRate" style="margin:6px 0"></div>
+    <label class="field"><span>ملاحظة</span><input id="swNote" placeholder="اختياري"></label>
+    <button class="btn" id="swOk" style="width:100%;margin-top:12px">حفظ المبادلة</button>`,b=>{
+    const g=id=>b.querySelector(id),upd=()=>{const pc=accCur(accById(c.party)),hc=accCur(accById(g('#swHere').value)),tc=accCur(accById(g('#swThere').value));
+      const out=parseAmount(g('#swOut').value),mid=parseAmount(g('#swMid').value),inn=parseAmount(g('#swIn').value),m=isFinite(mid)&&mid>0?mid:(hc===pc?out:NaN);
+      g('#swRate').textContent=isFinite(m)&&m>0&&isFinite(inn)&&inn>0?`السعر: 1 ${curSym(pc)} = ${fmtC(inn/m,tc)} ${curSym(tc)}`:(hc!==pc&&!(mid>0)?`عملة حسابك (${hc}) غير عملة حساب ${c.name} (${pc}): اكتب ما وصله بعملته.`:'')};
+    ['#swOut','#swMid','#swIn','#swHere','#swThere'].forEach(s_=>{g(s_).addEventListener('input',upd);g(s_).addEventListener('change',upd)});upd();
+    g('#swOk').addEventListener('click',()=>{const pc=accCur(accById(c.party)),ha=g('#swHere').value,ta=g('#swThere').value,hc=accCur(accById(ha)),tc=accCur(accById(ta));
+      const out=parseAmount(g('#swOut').value),mid0=parseAmount(g('#swMid').value),inn=parseAmount(g('#swIn').value),mid=isFinite(mid0)&&mid0>0?mid0:(hc===pc?out:NaN),d=g('#swD').value||todayStr();
+      if(!(out>0)||!(inn>0)||!(mid>0)){toast('أكمل المبالغ الثلاثة');return}if(ha===ta){toast('اختر حسابين مختلفين');return}
+      const sw='SW-'+d.replace(/-/g,'')+'-'+newId().slice(-4),nt=g('#swNote').value.trim(),mk=d.slice(0,7),rate=inn/mid;
+      const leg1={id:newId(),type:'transfer',amount:+swBase(out,hc).toFixed(3),oamt:hc===baseCur()?undefined:out,toamt:pc===baseCur()?undefined:mid,cat:'',acc:ha,to:c.party,date:d,note:`مبادلة ${c.name}: أرسلت هنا · ${sw}${nt?' · '+nt:''}`,swap:sw};
+      const leg2={id:newId(),type:'transfer',amount:+swBase(mid,pc).toFixed(3),oamt:pc===baseCur()?undefined:mid,toamt:tc===baseCur()?undefined:inn,cat:'',acc:c.party,to:ta,date:d,note:`مبادلة ${c.name}: وصلني هناك بسعر ${fmtC(rate,tc)} · ${sw}${nt?' · '+nt:''}`,swap:sw};
+      [leg1,leg2].forEach(t=>{Object.keys(t).forEach(k=>t[k]===undefined&&delete t[k])});
+      S.months[mk]=txOf(mk).concat(leg1,leg2);saveMonth(mk);c.here=ha;c.there=ta;saveSettings();closeSheet();render();toast('حُفظت المبادلة '+sw)})})}
+function swSheet(){const c=swCfg(),A_=swAccs(),pc=c.party?accCur(accById(c.party)):'';
+  const mks=[...new Set(allTx().filter(t=>c.party&&t.type==='transfer'&&(t.to===c.party||t.acc===c.party)).map(t=>t.date.slice(0,7)))].sort().reverse().slice(0,12);
+  const cm=swMonth(todayStr().slice(0,7));let bal=0;try{if(c.party)bal=accBal(accById(c.party))}catch(e){}
+  openSheet(`<h2>💱 مبادلة العملة مع ${esc(c.name)}</h2>
+    <p class="note">صرف يدًا بيد بين ${c.d1} و${c.d2} من كل شهر. «أرسلت» ما حوّلته إلى حساب ${esc(c.name)} هنا، و«وصلني» ما حوّله إلى حسابك هناك. رصيد حساب ${esc(c.name)} صفر يعني أن الطرفين متساويان.</p>
+    ${c.party?`<div class="list"><div class="set-row" style="display:block"><div class="t1">رصيد حساب ${esc(c.name)} الآن: <b class="${Math.abs(bal)>0.009?'pc-r':'pc-b'}">${fmtC(bal,pc)} ${esc(curSym(pc))}</b></div>
+      <div class="t2" style="white-space:normal">${Math.abs(bal)<=0.009?'متطابق ✓':bal<0?`عليك له ${fmtC(-bal,pc)}: وصلك هناك أكثر مما أرسلت هنا.`:`له عليك أن يحوّل ما يقابل ${fmtC(bal,pc)}: أرسلت هنا أكثر مما وصلك.`}</div></div></div>
+      <button class="btn" data-sw="new" style="width:100%;margin:10px 0">＋ مبادلة جديدة</button>
+      ${mks.length?`<table class="ten-t"><tr><th>الشهر</th><th>أرسلت (${esc(curSym(pc))})</th><th>وصلني</th><th>السعر</th></tr>${mks.map(k=>{const m=swMonth(k);return `<tr><td>${esc(k)}</td><td class="num">${fmtC(m.sent,pc)}</td><td class="num">${fmtC(m.recv,m.thereCur)} ${esc(curSym(m.thereCur))}</td><td class="num">${m.rate?fmtC(m.rate,m.thereCur):'—'}</td></tr>`}).join('')}</table>`:'<p class="note">لا مبادلات مسجلة بعد.</p>'}
+      ${cm&&cm.other.length?`<h3 class="tier-sub">⚠️ حركات هذا الشهر ليست تحويلات (${cm.other.length})</h3><p class="note">سُجّلت دخلًا أو مصروفًا أو دينًا، فتُحسب مرتين مع المبادلة. افتح كلًّا منها واحذفه أو حوّله إلى «تحويل».</p><div class="list">${cm.other.map(t=>txRow(t)).join('')}</div>`:''}`
+    :'<p class="note">اختر حساب الطرف الآخر أولًا.</p>'}
+    <h3 class="tier-sub">الإعداد</h3>
+    <div class="list"><label class="set-row"><span style="flex:1">اسم الطرف</span><input class="fin-in" id="swNm" value="${esc(c.name)}" style="width:120px;margin:0"></label>
+      <label class="set-row"><span style="flex:1">حسابه في رُشد</span><select class="fin-in" id="swP" style="width:170px;margin:0"><option value="">—</option>${A_.map(a=>`<option value="${esc(a.id)}"${a.id===c.party?' selected':''}>${esc((a.icon||'')+' '+a.name)} · ${esc(accCur(a))}</option>`).join('')}</select></label>
+      <label class="set-row"><span style="flex:1">من يوم</span><input class="fin-in" id="swD1" inputmode="numeric" value="${c.d1}" style="width:60px;margin:0"><span>إلى</span><input class="fin-in" id="swD2" inputmode="numeric" value="${c.d2}" style="width:60px;margin:0"></label></div>
+    <button class="btn" id="swSave" style="width:100%;margin-top:10px">حفظ الإعداد</button>`,b=>{
+    const nb=b.querySelector('[data-sw=new]');if(nb)nb.addEventListener('click',()=>{closeSheet();setTimeout(swNew,120)});
+    b.querySelector('#swSave').addEventListener('click',()=>{c.name=b.querySelector('#swNm').value.trim()||'ياسر';c.party=b.querySelector('#swP').value||'';
+      const d1=+b.querySelector('#swD1').value,d2=+b.querySelector('#swD2').value;if(d1>=1&&d1<=31)c.d1=d1;if(d2>=c.d1&&d2<=31)c.d2=d2;saveSettings();closeSheet();render();toast('حُفظ إعداد المبادلة')})})}
+function swReportSec(k){const c=swCfg();if(!c.party)return null;const ms=[...new Set([k,shiftMonth(k,1)])];let sent=0,recv=0,mid=0,thc='EGP',n=0;
+  ms.forEach(mk=>{const m=swMonth(mk);if(!m)return;sent+=m.sent;recv+=m.recv;mid+=m.recvParty;thc=m.thereCur;n+=m.L.length});if(!n)return null;const pc=accCur(accById(c.party));
+  return{h:`💱 مبادلة العملة مع ${c.name}`,p:[`أرسلت هنا ${fmtC(sent,pc)} ${curSym(pc)}، ووصلني هناك ${fmtC(recv,thc)} ${curSym(thc)}${mid>0?` بمتوسط سعر ${fmtC(recv/mid,thc)}`:''}. تحويلات بين حساباتك، لا دخل ولا مصروف.`,
+    Math.abs(sent-mid)<=0.009?'الطرفان متساويان ✓':`فرق بين ما أرسلت وما قابله: ${fmtC(sent-mid,pc)} ${curSym(pc)}.`]}}
 function tenStrip(){if(S.period!==curPeriod())return'';let st;try{st=tenState()}catch(e){console.error(e);return''}
   if(!st.day)return'';const g=tenGrade(st.cur.var,st.cap,st.day);
   return `<button class="slh-strip" data-action="ten"><span>🎯</span><span class="g">الأيام العشرة الأولى · اليوم <span class="num">${st.day}</span> من 10${st.cur.est?' <span class="t2">(لم يُسجَّل الراتب بعد)</span>':''}</span><span class="t2">${st.cap?`<b class="${TEN_GC[g]}">${money(st.cur.var)}</b> من ${money(st.cap)}`:`${money(st.cur.var)} · بلا سقف بعد`} ›</span></button>`}
@@ -3653,7 +3716,7 @@ function viewHome(){
   const ex=S.settings.categories.filter(c=>c.kind==='expense'), ic=S.settings.categories.filter(c=>c.kind==='income');
   const overN=S.period===curPeriod()?expenseCats().filter(c=>{const b=effBudget(c,S.period);return b>0&&(byU[c.id]||0)>b}).length:0;
   const warn=overN?`<button class="warnbar" data-action="gobudget">⚠️ ${overN===1?'بند واحد تجاوز':overN+' بنود تجاوزت'} الميزانية هذا الشهر، اضغط للتفاصيل</button>`:'';
-  return backupBanner()+warn+(window.__salahStrip?window.__salahStrip():'')+(window.__chlStrip?window.__chlStrip():'')+(window.__mrepStrip?window.__mrepStrip():'')+rcBanner()+opexBanner()+(window.__oblStrip?window.__oblStrip():'')+smsStrip()+coStrip()+tenStrip()+`<div class="strip"><button data-action="showtype" data-v="expense"><div class="l">المصروف ›</div><div class="v">${money(exp)}</div></button><button data-action="showtype" data-v="income"><div class="l">الدخل ›</div><div class="v">${money(inc,'pos')}</div></button><div><div class="l">الصافي</div><div class="v">${money(inc-exp,inc-exp<0?'neg':'')}</div></div></div>
+  return backupBanner()+warn+(window.__salahStrip?window.__salahStrip():'')+(window.__chlStrip?window.__chlStrip():'')+(window.__mrepStrip?window.__mrepStrip():'')+rcBanner()+opexBanner()+(window.__oblStrip?window.__oblStrip():'')+smsStrip()+coStrip()+tenStrip()+swStrip()+`<div class="strip"><button data-action="showtype" data-v="expense"><div class="l">المصروف ›</div><div class="v">${money(exp)}</div></button><button data-action="showtype" data-v="income"><div class="l">الدخل ›</div><div class="v">${money(inc,'pos')}</div></button><div><div class="l">الصافي</div><div class="v">${money(inc-exp,inc-exp<0?'neg':'')}</div></div></div>
   <h2><button data-action="showtype" data-v="expense" style="font:inherit;color:inherit">المصروف ›</button> <span class="tot">${money(exp)}</span></h2>
   <div class="tiles">${ex.map(c=>tile(c,byCat[c.id]||0,+c.budget||0,byU[c.id]||0)).join('')}<button class="tile add" data-action="newcat" data-kind="expense">＋ بند جديد</button></div>
   <h2><button data-action="showtype" data-v="income" style="font:inherit;color:inherit">الدخل ›</button> <span class="tot">${money(inc,'pos')}</span></h2>
@@ -3913,7 +3976,7 @@ function buildReport(k,n,focus){
   const seas=expenseCats().filter(c=>!c.noBudget).map(c=>({c,v:W.months.filter(m=>(spentBy(usual(txIn(m.m)))[c.id]||0)>0).length})).filter(x=>n>=3&&x.v>0&&x.v<n/2);
   if(seas.length)g.push(`بنود موسمية مثل ${seas.slice(0,3).map(x=>x.c.name).join('، ')} يُستحسن أن يُجنَّب لها مبلغ شهري ثابت حتى لا تُحدث عجزاً عند حلولها.`);
   S_.push({h:'الإرشادات',b:g});
-  if(n===1){const ts=tenReportSec(k);if(ts)S_.push(ts)}
+  if(n===1){const ts=tenReportSec(k);if(ts)S_.push(ts);const sw=swReportSec(k);if(sw)S_.push(sw)}
   return{title,range:range_,sections:S_};
 }
 function subGroup(t){const s=(t.note||'')+' '+catById(t.cat).name;
@@ -5807,6 +5870,7 @@ document.addEventListener('click',e=>{
     else if(act==='totalb'){totalSheet()}
     else if(act==='gobudget'){S.tab='budget';render()}
     else if(act==='ten'){tenSheet()}
+    else if(act==='swap'){swSheet()}
     else if(act==='coclaims'){coSheet()}
     else if(act==='monthrc'){['rep','chl'].forEach(i=>{const e=document.getElementById(i);if(e&&!e.hidden)e.hidden=true});document.body.style.overflow='';monthRecon()}
     else if(act==='smsq'){smsSheet()}
