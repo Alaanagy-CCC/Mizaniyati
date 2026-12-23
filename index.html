@@ -3617,7 +3617,11 @@ const TEN_GC={b:'pc-b',k:'pc-k',r:'pc-r','':''};
    صرف يدًا بيد: في اللحظة نفسها يتفقان على السعر، فيحوّل ياسر الجنيه إلى حسابي في مصر، وأحوّل أنا ما يقابله هنا إلى حسابه.
    تُسجَّل الحركتان تحويلين عبر حساب «ياسر» (لا دخل ولا مصروف)، برقم مبادلة واحد، فيبقى رصيد ياسر صفرًا إذا تساوى الطرفان. */
 const swCfg=()=>{const c=S.settings.swap=S.settings.swap||{};if(!c.name)c.name='ياسر';if(c.d1==null)c.d1=20;if(c.d2==null)c.d2=25;
-  if(!c.party){const a=S.settings.accounts.find(x=>/ياسر|yasser|yaser/i.test(x.name||''));if(a)c.party=a.id}return c};
+  /* يُفضَّل حساب «دين ياسر» (اقتراح المؤسس 24 ديسمبر 2026)، ويُنقل إليه الإعداد مرة واحدة إن كان مختارًا غيره تلقائيًا */
+  const dy=S.settings.accounts.find(x=>/دين\s*ياسر/.test(x.name||''));
+  if(!c.party){const a=dy||S.settings.accounts.find(x=>/ياسر|yasser|yaser/i.test(x.name||''));if(a)c.party=a.id}
+  else if(dy&&!c.dyMig&&c.party!==dy.id){c.dyMig=1;c.party=dy.id;try{saveSettings()}catch(e){}}
+  return c};
 const swBase=(v,c)=>c===baseCur()?+v:+v*rateOf(c);
 const swAccs=()=>S.settings.accounts.filter(a=>!a.archived);
 function swMonth(mk){const c=swCfg(),P=c.party;if(!P)return null;const L=allTx().filter(t=>t.date&&t.date.slice(0,7)===mk&&t.type==='transfer'&&(t.to===P||t.acc===P));
