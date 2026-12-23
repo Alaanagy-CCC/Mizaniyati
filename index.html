@@ -3632,19 +3632,26 @@ function swMonth(mk){const c=swCfg(),P=c.party;if(!P)return null;const L=allTx()
 function swStrip(){if(S.period!==curPeriod())return'';const c=swCfg();if(!c.party)return'';const d=+todayStr().slice(8),inW=d>=c.d1&&d<=c.d2;
   let bal=0;try{bal=accBal(accById(c.party))}catch(e){}const off=Math.abs(bal)>0.009;if(!inW&&!off)return'';const m=swMonth(todayStr().slice(0,7)),pc=accCur(accById(c.party));
   return `<button class="slh-strip" data-action="swap"><span>💱</span><span class="g">مبادلة ${esc(c.name)} هذا الشهر${inW?` · من ${c.d1} إلى ${c.d2}`:''}</span><span class="t2">أرسلت ${moneyC(m.sent,pc)} · وصلني ${moneyC(m.recv,m.thereCur)} · <b class="${off?'pc-r':'pc-b'}">${off?'باقي '+fmtC(bal,pc):'متطابق ✓'}</b> ›</span></button>`}
-function swNew(){const c=swCfg(),A_=swAccs(),opt=(sel_,ex)=>A_.filter(a=>a.id!==ex).map(a=>`<option value="${esc(a.id)}"${a.id===sel_?' selected':''}>${esc((a.icon||'')+' '+a.name)} · ${esc(accCur(a))}</option>`).join('');
-  const here=c.here||(A_.find(a=>a.id!==c.party&&accCur(a)===baseCur())||{}).id,there=c.there||(A_.find(a=>accCur(a)==='EGP')||{}).id;
-  openSheet(`<h2>💱 مبادلة جديدة مع ${esc(c.name)}</h2>
+function swLegs(sw){const L=allTx().filter(t=>t.swap===sw);return{L,a:L.find(t=>t.type==='transfer'&&L.some(u=>u!==t&&u.acc===t.to)),b:L.find(t=>t.type==='transfer'&&L.some(u=>u!==t&&u.to===t.acc))}}
+function swRemove(sw){const ms=new Set();allTx().forEach(t=>{if(t.swap===sw)ms.add(t.date.slice(0,7))});ms.forEach(mk=>{S.months[mk]=txOf(mk).filter(t=>t.swap!==sw);saveMonth(mk)});return ms.size}
+function swList(n){const by={};allTx().forEach(t=>{if(t.swap){(by[t.swap]=by[t.swap]||[]).push(t)}});
+  return Object.keys(by).map(sw=>{const{a,b}=swLegs(sw);if(!a||!b)return{sw,bad:true,d:(by[sw][0]||{}).date||''};const pc=accCur(accById(a.to)),tc=accCur(accById(b.to));
+    return{sw,d:a.date,sent:toAmt(a),pc,recv:toAmt(b),tc,rate:fromAmt(b)>0?toAmt(b)/fromAmt(b):null}}).sort((x,y)=>x.d<y.d?1:-1).slice(0,n||20)}
+function swNew(editSw){const c=swCfg(),A_=swAccs(),E=editSw?swLegs(editSw):null,ea=E&&E.a,eb=E&&E.b,opt=(sel_,ex)=>A_.filter(a=>a.id!==ex).map(a=>`<option value="${esc(a.id)}"${a.id===sel_?' selected':''}>${esc((a.icon||'')+' '+a.name)} · ${esc(accCur(a))}</option>`).join('');
+  const here=ea?ea.acc:(c.here||(A_.find(a=>a.id!==c.party&&accCur(a)===baseCur())||{}).id),there=eb?eb.to:(c.there||(A_.find(a=>accCur(a)==='EGP')||{}).id);
+  const pv=(v,d)=>v!=null&&isFinite(v)?String(+(+v).toFixed(3)):d,eNote=ea?String(ea.note||'').split(' · ').slice(2).join(' · '):'';
+  openSheet(`<h2>💱 ${E?'تعديل المبادلة '+esc(editSw):'مبادلة جديدة مع '+esc(c.name)}</h2>
     <p class="note">يدًا بيد: اتفقتما على السعر الآن، وكلٌّ يحوّل في اللحظة نفسها. تُسجَّل حركتان مرتبطتان برقم واحد، ولا تُحسب دخلًا ولا مصروفًا.</p>
-    <label class="field"><span>التاريخ</span><input id="swD" type="date" value="${todayStr()}"></label>
+    <label class="field"><span>التاريخ</span><input id="swD" type="date" value="${ea?ea.date:todayStr()}"></label>
     <label class="field"><span>من حسابي هنا</span><select id="swHere">${opt(here,c.party)}</select></label>
-    <label class="field"><span>المبلغ الذي خرج من حسابي (بعملة حسابي)</span><input id="swOut" inputmode="decimal" placeholder="0"></label>
-    <label class="field"><span>وصل إلى حساب ${esc(c.name)} (${esc(accCur(accById(c.party)))})، ويُترك فارغًا إن كانت العملة نفسها</span><input id="swMid" inputmode="decimal" placeholder=""></label>
+    <label class="field"><span>المبلغ الذي خرج من حسابي (بعملة حسابي)</span><input id="swOut" inputmode="decimal" placeholder="0" value="${ea?pv(fromAmt(ea),''):''}"></label>
+    <label class="field"><span>وصل إلى حساب ${esc(c.name)} (${esc(accCur(accById(c.party)))})، ويُترك فارغًا إن كانت العملة نفسها</span><input id="swMid" inputmode="decimal" placeholder="" value="${ea?pv(toAmt(ea),''):''}"></label>
     <label class="field"><span>حسابي في مصر</span><select id="swThere">${opt(there,c.party)}</select></label>
-    <label class="field"><span>المبلغ الذي وصلني هناك (بعملة الحساب)</span><input id="swIn" inputmode="decimal" placeholder="0"></label>
+    <label class="field"><span>المبلغ الذي وصلني هناك (بعملة الحساب)</span><input id="swIn" inputmode="decimal" placeholder="0" value="${eb?pv(toAmt(eb),''):''}"></label>
     <div class="t2" id="swRate" style="margin:6px 0"></div>
-    <label class="field"><span>ملاحظة</span><input id="swNote" placeholder="اختياري"></label>
-    <button class="btn" id="swOk" style="width:100%;margin-top:12px">حفظ المبادلة</button>`,b=>{
+    <label class="field"><span>ملاحظة</span><input id="swNote" placeholder="اختياري" value="${esc(eNote)}"></label>
+    <button class="btn" id="swOk" style="width:100%;margin-top:12px">${E?'حفظ التعديل':'حفظ المبادلة'}</button>
+    ${E?`<button class="btn ghost" id="swDel" style="width:100%;margin-top:8px;color:#C0392B">🗑 حذف المبادلة (الحركتين معًا)</button>`:''}`,b=>{
     const g=id=>b.querySelector(id),upd=()=>{const pc=accCur(accById(c.party)),hc=accCur(accById(g('#swHere').value)),tc=accCur(accById(g('#swThere').value));
       const out=parseAmount(g('#swOut').value),mid=parseAmount(g('#swMid').value),inn=parseAmount(g('#swIn').value),m=isFinite(mid)&&mid>0?mid:(hc===pc?out:NaN);
       g('#swRate').textContent=isFinite(m)&&m>0&&isFinite(inn)&&inn>0?`السعر: 1 ${curSym(pc)} = ${fmtC(inn/m,tc)} ${curSym(tc)}`:(hc!==pc&&!(mid>0)?`عملة حسابك (${hc}) غير عملة حساب ${c.name} (${pc}): اكتب ما وصله بعملته.`:'')};
@@ -3652,11 +3659,13 @@ function swNew(){const c=swCfg(),A_=swAccs(),opt=(sel_,ex)=>A_.filter(a=>a.id!==
     g('#swOk').addEventListener('click',()=>{const pc=accCur(accById(c.party)),ha=g('#swHere').value,ta=g('#swThere').value,hc=accCur(accById(ha)),tc=accCur(accById(ta));
       const out=parseAmount(g('#swOut').value),mid0=parseAmount(g('#swMid').value),inn=parseAmount(g('#swIn').value),mid=isFinite(mid0)&&mid0>0?mid0:(hc===pc?out:NaN),d=g('#swD').value||todayStr();
       if(!(out>0)||!(inn>0)||!(mid>0)){toast('أكمل المبالغ الثلاثة');return}if(ha===ta){toast('اختر حسابين مختلفين');return}
-      const sw='SW-'+d.replace(/-/g,'')+'-'+newId().slice(-4),nt=g('#swNote').value.trim(),mk=d.slice(0,7),rate=inn/mid;
+      const sw=E?editSw:'SW-'+d.replace(/-/g,'')+'-'+newId().slice(-4),nt=g('#swNote').value.trim(),mk=d.slice(0,7),rate=inn/mid;
       const leg1={id:newId(),type:'transfer',amount:+swBase(out,hc).toFixed(3),oamt:hc===baseCur()?undefined:out,toamt:pc===baseCur()?undefined:mid,cat:'',acc:ha,to:c.party,date:d,note:`مبادلة ${c.name}: أرسلت هنا · ${sw}${nt?' · '+nt:''}`,swap:sw};
       const leg2={id:newId(),type:'transfer',amount:+swBase(mid,pc).toFixed(3),oamt:pc===baseCur()?undefined:mid,toamt:tc===baseCur()?undefined:inn,cat:'',acc:c.party,to:ta,date:d,note:`مبادلة ${c.name}: وصلني هناك بسعر ${fmtC(rate,tc)} · ${sw}${nt?' · '+nt:''}`,swap:sw};
       [leg1,leg2].forEach(t=>{Object.keys(t).forEach(k=>t[k]===undefined&&delete t[k])});
-      S.months[mk]=txOf(mk).concat(leg1,leg2);saveMonth(mk);c.here=ha;c.there=ta;saveSettings();closeSheet();render();toast('حُفظت المبادلة '+sw)})})}
+      if(E){if(ea)leg1.id=ea.id;if(eb)leg2.id=eb.id;swRemove(sw)}
+      S.months[mk]=txOf(mk).concat(leg1,leg2);saveMonth(mk);c.here=ha;c.there=ta;saveSettings();closeSheet();render();toast((E?'عُدّلت المبادلة ':'حُفظت المبادلة ')+sw)});
+    const del=g('#swDel');if(del)del.addEventListener('click',()=>{if(!confirm('حذف المبادلة '+editSw+' بحركتيها؟'))return;swRemove(editSw);closeSheet();render();toast('حُذفت المبادلة '+editSw)})})}
 function swSheet(){const c=swCfg(),A_=swAccs(),pc=c.party?accCur(accById(c.party)):'';
   const mks=[...new Set(allTx().filter(t=>c.party&&t.type==='transfer'&&(t.to===c.party||t.acc===c.party)).map(t=>t.date.slice(0,7)))].sort().reverse().slice(0,12);
   const cm=swMonth(todayStr().slice(0,7));let bal=0;try{if(c.party)bal=accBal(accById(c.party))}catch(e){}
@@ -3665,6 +3674,7 @@ function swSheet(){const c=swCfg(),A_=swAccs(),pc=c.party?accCur(accById(c.party
     ${c.party?`<div class="list"><div class="set-row" style="display:block"><div class="t1">رصيد حساب ${esc(c.name)} الآن: <b class="${Math.abs(bal)>0.009?'pc-r':'pc-b'}">${fmtC(bal,pc)} ${esc(curSym(pc))}</b></div>
       <div class="t2" style="white-space:normal">${Math.abs(bal)<=0.009?'متطابق ✓':bal<0?`عليك له ${fmtC(-bal,pc)}: وصلك هناك أكثر مما أرسلت هنا.`:`له عليك أن يحوّل ما يقابل ${fmtC(bal,pc)}: أرسلت هنا أكثر مما وصلك.`}</div></div></div>
       <button class="btn" data-sw="new" style="width:100%;margin:10px 0">＋ مبادلة جديدة</button>
+      ${(L_=>L_.length?`<h3 class="tier-sub">المبادلات (اضغط أي واحدة لتراها أو تعدّلها أو تحذفها)</h3><div class="list">${L_.map(x=>x.bad?`<button class="set-row" data-swe="${esc(x.sw)}" style="width:100%;text-align:start"><span style="flex:1">⚠️ ${esc(x.d)} · ${esc(x.sw)} · ناقصة طرف، اضغط لحذفها</span></button>`:`<button class="set-row" data-swe="${esc(x.sw)}" style="width:100%;text-align:start"><span style="flex:1"><span class="t1">${esc(x.d)} · أرسلت ${fmtC(x.sent,x.pc)} ${esc(curSym(x.pc))} ← وصلني ${fmtC(x.recv,x.tc)} ${esc(curSym(x.tc))}</span><span class="t2" style="display:block">${x.rate?'السعر '+fmtC(x.rate,x.tc)+' · ':''}${esc(x.sw)}</span></span><span class="t2">✏️ ›</span></button>`).join('')}</div>`:'')(swList(20))}
       ${mks.length?`<table class="ten-t"><tr><th>الشهر</th><th>أرسلت (${esc(curSym(pc))})</th><th>وصلني</th><th>السعر</th></tr>${mks.map(k=>{const m=swMonth(k);return `<tr><td>${esc(k)}</td><td class="num">${fmtC(m.sent,pc)}</td><td class="num">${fmtC(m.recv,m.thereCur)} ${esc(curSym(m.thereCur))}</td><td class="num">${m.rate?fmtC(m.rate,m.thereCur):'—'}</td></tr>`}).join('')}</table>`:'<p class="note">لا مبادلات مسجلة بعد.</p>'}
       ${cm&&cm.other.length?`<h3 class="tier-sub">⚠️ حركات هذا الشهر ليست تحويلات (${cm.other.length})</h3><p class="note">سُجّلت دخلًا أو مصروفًا أو دينًا، فتُحسب مرتين مع المبادلة. افتح كلًّا منها واحذفه أو حوّله إلى «تحويل».</p><div class="list">${cm.other.map(t=>txRow(t)).join('')}</div>`:''}`
     :'<p class="note">اختر حساب الطرف الآخر أولًا.</p>'}
@@ -3673,7 +3683,9 @@ function swSheet(){const c=swCfg(),A_=swAccs(),pc=c.party?accCur(accById(c.party
       <label class="set-row"><span style="flex:1">حسابه في رُشد</span><select class="fin-in" id="swP" style="width:170px;margin:0"><option value="">—</option>${A_.map(a=>`<option value="${esc(a.id)}"${a.id===c.party?' selected':''}>${esc((a.icon||'')+' '+a.name)} · ${esc(accCur(a))}</option>`).join('')}</select></label>
       <label class="set-row"><span style="flex:1">من يوم</span><input class="fin-in" id="swD1" inputmode="numeric" value="${c.d1}" style="width:60px;margin:0"><span>إلى</span><input class="fin-in" id="swD2" inputmode="numeric" value="${c.d2}" style="width:60px;margin:0"></label></div>
     <button class="btn" id="swSave" style="width:100%;margin-top:10px">حفظ الإعداد</button>`,b=>{
-    const nb=b.querySelector('[data-sw=new]');if(nb)nb.addEventListener('click',()=>{closeSheet();setTimeout(swNew,120)});
+    const nb=b.querySelector('[data-sw=new]');if(nb)nb.addEventListener('click',()=>{closeSheet();setTimeout(()=>swNew(),120)});
+    b.querySelectorAll('[data-swe]').forEach(el=>el.addEventListener('click',()=>{const sw=el.dataset.swe,{a,b:bb}=swLegs(sw);closeSheet();
+      if(!a||!bb){setTimeout(()=>{if(confirm('هذه المبادلة ناقصة طرف. حذف ما بقي منها؟')){swRemove(sw);render();toast('حُذفت')}},120);return}setTimeout(()=>swNew(sw),120)}));
     b.querySelector('#swSave').addEventListener('click',()=>{c.name=b.querySelector('#swNm').value.trim()||'ياسر';c.party=b.querySelector('#swP').value||'';
       const d1=+b.querySelector('#swD1').value,d2=+b.querySelector('#swD2').value;if(d1>=1&&d1<=31)c.d1=d1;if(d2>=c.d1&&d2<=31)c.d2=d2;saveSettings();closeSheet();render();toast('حُفظ إعداد المبادلة')})})}
 function swReportSec(k){const c=swCfg();if(!c.party)return null;const ms=[...new Set([k,shiftMonth(k,1)])];let sent=0,recv=0,mid=0,thc='EGP',n=0;
@@ -5053,6 +5065,7 @@ let toastT; function toast(m){const t=$('#toast');t.textContent=m;t.classList.ad
 const accOptions=sel=>S.settings.accounts.map(a=>`<option value="${esc(a.id)}"${a.id===sel?' selected':''}>${esc(a.icon)} ${esc(a.name)}</option>`).join('');
 
 function txSheet(existing,preset){
+  if(existing&&existing.swap&&allTx().some(t=>t.swap===existing.swap&&t.id!==existing.id))return swNew(existing.swap);
   preset=preset||{};
   const first=(S.settings.accounts[0]||{}).id||'';
   const defAcc=S.settings.accounts.some(a=>a.id===S.settings.lastAcc)?S.settings.lastAcc:first;
