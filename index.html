@@ -1103,6 +1103,15 @@ function roomNow(){let T=null;try{T=window.__slhTimes&&window.__slhTimes()}catch
 const prayed=(r,p)=>!!((r.pp||{})[p])||r.j.includes(p);
 function snChip(r,s){const on=r.sn.includes(s),n=(SN.find(x=>x[0]===s)||[])[1];return `<div class="set-row" style="display:block"><div class="chl-chips" style="padding:0"><button class="chl-chip" data-sn="${s}" aria-pressed="${on}">${on?'✓ ':''}🕊️ ${n}</button></div></div>`}
 const hbOf=k=>HB.find(x=>x.k===k);
+/* ---------- الأداء والقضاء (قرار المؤسس 25 ديسمبر 2026) ----------
+   لكل بند يُقضى: إذا عُلّم منجزًا يظهر تحته اختيار «أداء / قضاء». القضاء يُحسب منجزًا كما هو (لا يتغيّر الحساب)،
+   ويُعدّ وحده في التقرير. البنود: الصلوات الخمس، والرواتب، والوتر والقنوت، وقيام الليل، والضحى، وأذكار الصباح والمساء، والورد. */
+const QD_ROOM={fajr:['p:fajr','sn:fajr','am'],duha:['duha'],dhuhr:['p:dhuhr','sn:dhuhr'],asr:['p:asr','pm'],maghrib:['p:maghrib','sn:maghrib'],isha:['p:isha','sn:isha','witr','qnt','qiyam'],quran:['wird']};
+const QD_ALL=Object.values(QD_ROOM).flat();
+function qdName(k){const[a,b]=k.split(':');if(a==='p')return'صلاة '+(PR.find(x=>x[0]===b)||[])[1];if(a==='sn')return(SN.find(x=>x[0]===b)||[])[1]||'السنة';if(k==='wird')return'الورد';const h=HB.find(x=>x.k===k);return h?h.n:k}
+function qdDone(r,k){const[a,b]=k.split(':');if(a==='p')return prayed(r,b);if(a==='sn')return r.sn.includes(b);if(k==='wird')return wp(r)>0;return r.h.includes(k)}
+function qdRow(r,id){const L=(QD_ROOM[id]||[]).filter(k=>qdDone(r,k));if(!L.length)return'';const Q=r.qd||{};
+  return `<div class="list" style="margin-top:8px"><div class="set-row" style="display:block"><div class="t2">أداء أم قضاء؟ اضغط البند لتبديله</div><div class="chl-chips" style="padding:4px 0 0">${L.map(k=>`<button class="chl-chip" data-qd="${k}" aria-pressed="${!!Q[k]}">${esc(qdName(k))} · ${Q[k]?'↺ قضاء':'✓ أداء'}</button>`).join('')}</div></div></div>`}
 function roomBody(id,r){const fri=isFri(sel),P=p=>[prayed(r,p),(r.pt||[]).includes(p),(r.pd||[]).includes(p)];let h='',ck=[];
   const L=s=>{if(s)h+=`<div class="list">${s}</div>`},B=k=>{const b=blockOf(k,r);if(!b)return;if(b[0])h+=`<h3 class="tier-sub">${b[0]}</h3><div class="list">${b[1]}</div>`;else L(b[1])};
   if(id==='fajr'){L(snChip(r,'fajr')+prayHtml(r,['fajr']));L(hbRow(r,hbOf('am')));ck=[r.sn.includes('fajr'),...P('fajr'),r.h.includes('am')]}
@@ -1115,6 +1124,7 @@ function roomBody(id,r){const fri=isFri(sel),P=p=>[prayed(r,p),(r.pt||[]).includ
   else if(id==='quran'){B('wird');L(hbRow(r,hbOf('tdb')));ck=[wpC(r)>=T(),r.h.includes('tdb')]}
   else{B('dk');B('cn');B('birr');B('dawa');B('dua');
     ck=[dkv(r,'salat')>=dT('salat')&&dkv(r,'istighfar')>=dT('istighfar'),brOk(r),r.h.includes('dawa'),DUA.every(d=>r.h.includes(d.k))]}
+  h+=qdRow(r,id);
   return{h,done:ck.filter(Boolean).length,tot:ck.length}}
 function roomsHtml(r){const isT=sel===today(),cur=isT?roomNow():null;if(ROPEN.k!==sel)ROPEN={k:sel,s:{}};
   return `<div class="t2" style="margin:14px 4px 0;white-space:normal">كل وقت في غرفة واحدة، بأعماله كلها${isT?'، وغرفة الوقت الحاضر مفتوحة':''}. والحساب والرتب والأوزان كما هي.</div>`+ROOMS.map(([id,t,tz])=>{const b=roomBody(id,r);if(!b.h)return'';
@@ -1805,6 +1815,9 @@ function monthPost(out,ks,end,off){
    kb.push(`الختمة الحالية رقم ${kh.n}: الصفحة ${kh.pos}، الجزء ${kh.juz}، اليوم ${kh.day} من 11.`);
    if(b.length)out.aspects.push({h:'🎯 مقياس النجاح في هذه المرحلة',grades:true,note:'من الأيام المسجلة فقط، وكل معيار من بدء تسجيل خاناته؛ وبند الجمعة من الجُمَع',sections:[{h:'المعايير العشرة',b},{h:'📗 الختمات',b:kb}]})}
   if(S2.length)out.aspects.push({h:'🎯 عزمك',grades:true,sections:S2});
+  {const tr=ks.filter(trk),cnt={};tr.forEach(k=>{const q=(D.days[k]||{}).qd||{};Object.keys(q).forEach(x=>{if(q[x])cnt[x]=(cnt[x]||0)+1})});
+   const L_=QD_ALL.filter(x=>cnt[x]);if(L_.length){const tot=L_.reduce((a,x)=>a+cnt[x],0);
+    out.aspects.push({h:'↺ الأداء والقضاء',sections:[{h:`ما قُضي هذا الشهر: ${tot}`,b:[...L_.map(x=>{const done=tr.filter(k=>qdDone(peek(k),x)).length;return `${qdName(x)}: قضاء ${dN(cnt[x])} من ${dN(done)} منجزة، وأداء ${dN(Math.max(0,done-cnt[x]))}`}),'القضاء يُحسب منجزًا في المعايير والميزان، ويُعرض هنا ليُعرف ما فات وقته.']}]})}}
   out.aspects.push({h:'📈 مقارنة بالشهر الماضي',grades:true,note:`النسب من الأيام المسجلة: ${cur._t} يوماً هذا الشهر${prv._t?`، و${prv._t} في الشهر الماضي`:''}`,sections:S3});
   out.aspects.push({h:'🔍 الأنماط وما يسبق النقص',grades:true,sections:S4});
   if(fin)out.aspects.push(fin);
@@ -2324,6 +2337,7 @@ document.addEventListener('click',e=>{
 },true);
 function setWp(v){const r=day(sel);r.wp=Math.max(0,Math.min(999,Math.round(+v||0)));r.h=r.h.filter(x=>x!=='wird');save();renderDay();updateStrip()}
 $id('chl').addEventListener('click',e=>{
+  const qb=e.target.closest('[data-qd]');if(qb){const r=day(sel),k=qb.dataset.qd;r.qd=r.qd||{};if(r.qd[k])delete r.qd[k];else r.qd[k]=1;if(!Object.keys(r.qd).length)delete r.qd;save();renderDay();return}
   const c=e.target.closest('[data-c]');
   if(c){const a=c.dataset.c;
     if(a==='close')closeChl();
