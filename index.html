@@ -1105,8 +1105,8 @@ function snChip(r,s){const on=r.sn.includes(s),n=(SN.find(x=>x[0]===s)||[])[1];r
 const hbOf=k=>HB.find(x=>x.k===k);
 /* ---------- الأداء والقضاء (قرار المؤسس 25 ديسمبر 2026) ----------
    لكل بند يُقضى: إذا عُلّم منجزًا يظهر تحته اختيار «أداء / قضاء». القضاء يُحسب منجزًا كما هو (لا يتغيّر الحساب)،
-   ويُعدّ وحده في التقرير. البنود: الصلوات الخمس، والرواتب، والوتر والقنوت، وقيام الليل، والضحى، وأذكار الصباح والمساء، والورد. */
-const QD_ROOM={fajr:['p:fajr','sn:fajr','am'],duha:['duha'],dhuhr:['p:dhuhr','sn:dhuhr'],asr:['p:asr','pm'],maghrib:['p:maghrib','sn:maghrib'],isha:['p:isha','sn:isha','witr','qnt','qiyam'],quran:['wird']};
+   ويُعدّ وحده في التقرير. البنود: الرواتب، والوتر والقنوت، وقيام الليل، والضحى، وأذكار الصباح والمساء، والورد. */
+const QD_ROOM={fajr:['sn:fajr','am'],duha:['duha'],dhuhr:['sn:dhuhr'],asr:['pm'],maghrib:['sn:maghrib'],isha:['sn:isha','witr','qnt','qiyam'],quran:['wird']};   // السنن والنوافل فقط، لا الفرائض (قرار المؤسس 25 ديسمبر 2026)
 const QD_ALL=Object.values(QD_ROOM).flat();
 function qdName(k){const[a,b]=k.split(':');if(a==='p')return'صلاة '+(PR.find(x=>x[0]===b)||[])[1];if(a==='sn')return(SN.find(x=>x[0]===b)||[])[1]||'السنة';if(k==='wird')return'الورد';const h=HB.find(x=>x.k===k);return h?h.n:k}
 function qdDone(r,k){const[a,b]=k.split(':');if(a==='p')return prayed(r,b);if(a==='sn')return r.sn.includes(b);if(k==='wird')return wp(r)>0;return r.h.includes(k)}
