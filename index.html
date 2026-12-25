@@ -902,7 +902,13 @@ const addDays=(k,n)=>{const d=kdate(k);d.setDate(d.getDate()+n);return dkey(d)};
 const today=()=>dkey(new Date());
 const isFri=k=>kdate(k).getDay()===5;
 const day=k=>{const r=D.days[k]||(D.days[k]={});r.j=r.j||[];r.h=r.h||[];r.sn=r.sn||[];return r};
-const peek=k=>{const r=D.days[k]||{};const o=Object.assign({},r,{j:r.j||[],h:r.h||[],sn:r.sn||[],slpW:r.slp},slpFix(r.slpM!=null?r.slpM:r.slp,r.slpM!=null?'m':r.slp!=null?'w':''));Object.defineProperty(o,'_k',{value:k,enumerable:false});return o};
+const peekRaw=k=>{const r=D.days[k]||{};const o=Object.assign({},r,{j:r.j||[],h:r.h||[],sn:r.sn||[],slpW:r.slp},slpFix(r.slpM!=null?r.slpM:r.slp,r.slpM!=null?'m':r.slp!=null?'w':''));Object.defineProperty(o,'_k',{value:k,enumerable:false});return o};
+/* القضاء يُذكر ولا يُحسب (قرار المؤسس 25 ديسمبر 2026): ما عُلّم قضاءً يُحذف من نسخة الحساب، فلا يدخل في عدد مهام اليوم
+   ولا المعايير ولا الميزان ولا التقارير، ويبقى ظاهرًا في صفحة اليوم وفي قسم «الأداء والقضاء». */
+function qEff(r){const q=r&&r.qd;if(!q||!Object.keys(q).length)return r;const o=Object.assign({},r);
+  o.sn=(r.sn||[]).filter(x=>!q['sn:'+x]);o.h=(r.h||[]).filter(x=>!q[x]);if(q.wird){o.wp=0;o.h=o.h.filter(x=>x!=='wird')}
+  const kk=r._k||keyOf(r);if(kk)Object.defineProperty(o,'_k',{value:kk,enumerable:false});return o}
+const peek=k=>qEff(peekRaw(k));
 /* المادة 4: مدة نوم خارج المعقول (أقل من نصف ساعة أو أكثر من 14 ساعة) لا تدخل في المتوسطات وتُعرض للتحقق */
 const SLP_MIN=0.5*36e5,SLP_MAX=14*36e5;
 function slpFix(v,src){if(v==null)return{slp:null,slpSrc:''};if(+v<SLP_MIN||+v>SLP_MAX)return{slp:null,slpSrc:'',slpBad:+v};return{slp:v,slpSrc:src}}
@@ -920,7 +926,7 @@ const wp=r=>r.wp!=null?+r.wp:(r.h.includes('wird')?T():0);
    من 21 ديسمبر 2026. الصفحات المقروءة فعلاً تبقى كما سُجّلت، والتعويض يُحسب للهدف والنسب فقط. */
 const WC_FROM='2026-12-21';let _wcN=-1,_wcM=null,_wcD=null,_wcC=-1;
 function wcGet(){const nk=Object.keys(D.days).length;if(_wcM&&_wcN===_saveN&&_wcD===D.days&&_wcC===nk)return _wcM;const M=new Map(),G_=new Map(),t=T(),td=today(),def=[];
-  Object.keys(D.days).filter(k=>k>=WC_FROM&&k<=td).sort().forEach(k=>{const r=D.days[k];if(!trk(k))return;const w=wp(r);
+  Object.keys(D.days).filter(k=>k>=WC_FROM&&k<=td).sort().forEach(k=>{const r=D.days[k];if(!trk(k))return;const w=wp(qEff(r));
     if(w<t)def.push({k,need:t-w});
     else if(w>t){let s_=w-t;for(let i=def.length-1;i>=0&&s_>0;i--){const d=def[i],g=Math.min(d.need,s_);d.need-=g;s_-=g;M.set(d.k,(M.get(d.k)||0)+g);G_.set(k,(G_.get(k)||[]).concat([[d.k,g]]));if(!d.need)def.splice(i,1)}}});
   M.give=G_;_wcM=M;_wcN=_saveN;_wcD=D.days;_wcC=nk;return M}
@@ -1104,8 +1110,8 @@ const prayed=(r,p)=>!!((r.pp||{})[p])||r.j.includes(p);
 function snChip(r,s){const on=r.sn.includes(s),n=(SN.find(x=>x[0]===s)||[])[1];return `<div class="set-row" style="display:block"><div class="chl-chips" style="padding:0"><button class="chl-chip" data-sn="${s}" aria-pressed="${on}">${on?'✓ ':''}🕊️ ${n}</button></div></div>`}
 const hbOf=k=>HB.find(x=>x.k===k);
 /* ---------- الأداء والقضاء (قرار المؤسس 25 ديسمبر 2026) ----------
-   لكل بند يُقضى: إذا عُلّم منجزًا يظهر تحته اختيار «أداء / قضاء». القضاء يُحسب منجزًا كما هو (لا يتغيّر الحساب)،
-   ويُعدّ وحده في التقرير. البنود: الرواتب، والوتر والقنوت، وقيام الليل، والضحى، وأذكار الصباح والمساء، والورد. */
+   لكل بند يُقضى: إذا عُلّم منجزًا يظهر تحته اختيار «أداء / قضاء». القضاء يُذكر ولا يُحسب،
+   ولا يُحسب في التقييم ولا في عدد المهام، ويُذكر وحده في التقرير. البنود: الرواتب، والوتر والقنوت، وقيام الليل، والضحى، وأذكار الصباح والمساء، والورد. */
 const QD_ROOM={fajr:['sn:fajr','am'],duha:['duha'],dhuhr:['sn:dhuhr'],asr:['pm'],maghrib:['sn:maghrib'],isha:['sn:isha','witr','qnt','qiyam'],quran:['wird']};   // السنن والنوافل فقط، لا الفرائض (قرار المؤسس 25 ديسمبر 2026)
 const QD_ALL=Object.values(QD_ROOM).flat();
 function qdName(k){const[a,b]=k.split(':');if(a==='p')return'صلاة '+(PR.find(x=>x[0]===b)||[])[1];if(a==='sn')return(SN.find(x=>x[0]===b)||[])[1]||'السنة';if(k==='wird')return'الورد';const h=HB.find(x=>x.k===k);return h?h.n:k}
@@ -1127,7 +1133,7 @@ function roomBody(id,r){const fri=isFri(sel),P=p=>[prayed(r,p),(r.pt||[]).includ
   h+=qdRow(r,id);
   return{h,done:ck.filter(Boolean).length,tot:ck.length}}
 function roomsHtml(r){const isT=sel===today(),cur=isT?roomNow():null;if(ROPEN.k!==sel)ROPEN={k:sel,s:{}};
-  return `<div class="t2" style="margin:14px 4px 0;white-space:normal">كل وقت في غرفة واحدة، بأعماله كلها${isT?'، وغرفة الوقت الحاضر مفتوحة':''}. والحساب والرتب والأوزان كما هي.</div>`+ROOMS.map(([id,t,tz])=>{const b=roomBody(id,r);if(!b.h)return'';
+  return `<div class="t2" style="margin:14px 4px 0;white-space:normal">كل وقت في غرفة واحدة، بأعماله كلها${isT?'، وغرفة الوقت الحاضر مفتوحة':''}. والحساب والرتب والأوزان كما هي.</div>`+ROOMS.map(([id,t,tz])=>{const b=roomBody(id,r);if(!b.h)return'';if(r.qd){const b2=roomBody(id,qEff(r));b.done=b2.done;b.tot=b2.tot}
     const op=ROPEN.s[id]!=null?ROPEN.s[id]:id==='day'||id==='quran'?true:isT?id===cur:b.done<b.tot,g=G(b.done,b.tot,b.tot/2);
     return `<details class="tier ${tz}" data-room="${id}"${op?' open':''}><summary style="list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:10px 4px 2px"><span style="flex:1;min-width:0"><h2 class="tier-h" style="margin:0">${t}${id===cur?' <span class="t2" style="font-size:.75rem">· الآن</span>':''}</h2><span class="t2" style="display:block;white-space:normal;font-size:.78rem">${RHINT[id]}</span></span><b class="${GC[g]}">${b.done} من ${b.tot}</b><span class="t2">▾</span></summary>${b.h}</details>`}).join('')}
 function tierHtml(t,r){let h='',buf='';const flush=()=>{if(buf){h+=`<div class="list">${buf}</div>`;buf=''}};
@@ -1238,7 +1244,7 @@ window.__vcErr=c=>{VC.on=false;VC.part='';
 window.__vcPerm=ok=>{vRender();if(!ok)toast('لم يُمنح إذن الميكروفون')};
 document.addEventListener('click',e=>{if(e.target.closest('[data-vopen]')){e.preventDefault();vOpen()}});
 function dayHtml(){
-  const t=today(),r=peek(sel),s=score(sel);
+  const t=today(),r=peekRaw(sel),s=score(sel);
   const lbl=sel===t?'اليوم':sel===addDays(t,-1)?'أمس':kdate(sel).toLocaleDateString('ar-u-nu-latn',{weekday:'long',day:'numeric',month:'long'});
   const msg=s.done===s.total?'أتممت يومك كاملاً، تقبّل الله منك':s.done?'بارك الله في سعيك، وما تيسّر خير':'ابدأ بما تيسّر';
   let h=`<div class="chl-day"><button data-c="prev" aria-label="اليوم السابق"${sel<=addDays(t,-30)?' disabled':''}>›</button><b>${lbl}</b><button data-c="next" aria-label="اليوم التالي"${sel>=t?' disabled':''}>‹</button></div>
@@ -1817,7 +1823,7 @@ function monthPost(out,ks,end,off){
   if(S2.length)out.aspects.push({h:'🎯 عزمك',grades:true,sections:S2});
   {const tr=ks.filter(trk),cnt={};tr.forEach(k=>{const q=(D.days[k]||{}).qd||{};Object.keys(q).forEach(x=>{if(q[x])cnt[x]=(cnt[x]||0)+1})});
    const L_=QD_ALL.filter(x=>cnt[x]);if(L_.length){const tot=L_.reduce((a,x)=>a+cnt[x],0);
-    out.aspects.push({h:'↺ الأداء والقضاء',sections:[{h:`ما قُضي هذا الشهر: ${tot}`,b:[...L_.map(x=>{const done=tr.filter(k=>qdDone(peek(k),x)).length;return `${qdName(x)}: قضاء ${dN(cnt[x])} من ${dN(done)} منجزة، وأداء ${dN(Math.max(0,done-cnt[x]))}`}),'القضاء يُحسب منجزًا في المعايير والميزان، ويُعرض هنا ليُعرف ما فات وقته.']}]})}}
+    out.aspects.push({h:'↺ الأداء والقضاء',sections:[{h:`ما قُضي هذا الشهر: ${tot}`,b:[...L_.map(x=>{const done=tr.filter(k=>qdDone(peekRaw(k),x)).length;return `${qdName(x)}: قضاء ${dN(cnt[x])} من ${dN(done)} منجزة، وأداء ${dN(Math.max(0,done-cnt[x]))}`}),'القضاء يُذكر هنا فقط، ولا يُحسب في عدد المهام ولا المعايير ولا الميزان.']}]})}}
   out.aspects.push({h:'📈 مقارنة بالشهر الماضي',grades:true,note:`النسب من الأيام المسجلة: ${cur._t} يوماً هذا الشهر${prv._t?`، و${prv._t} في الشهر الماضي`:''}`,sections:S3});
   out.aspects.push({h:'🔍 الأنماط وما يسبق النقص',grades:true,sections:S4});
   if(fin)out.aspects.push(fin);
