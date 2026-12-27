@@ -330,6 +330,7 @@ body.reveal .hm-tile:nth-child(5){animation-delay:.2s}body.reveal .hm-tile:nth-c
 
 <style>
 .slh-strip{display:flex;gap:10px;align-items:center;width:100%;margin:0 0 10px;padding:10px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);font-size:.9rem;text-align:start}
+.chl-day.tdE{background:rgba(233,168,40,.22)!important;border-radius:14px}.chl-day.tdT{background:rgba(13,120,110,.22)!important;border-radius:14px}.chl-hero.tdE{box-shadow:0 0 0 3px #E9A828}.chl-hero.tdT{box-shadow:0 0 0 3px #0D786E}
 .ten-t{width:100%;font-size:.85rem;border-collapse:collapse}.ten-t td,.ten-t th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:start}
 .slh-strip .g{flex:1;min-width:0}
 .slh{position:fixed;inset:0;z-index:15;background:var(--bg);overflow-y:auto;padding-top:env(safe-area-inset-top,0px)}
@@ -1262,8 +1263,10 @@ function dayHtml(){
   const t=today(),r=peekRaw(sel),s=score(sel);
   const lbl=sel===t?'اليوم':sel===addDays(t,-1)?'أمس':kdate(sel).toLocaleDateString('ar-u-nu-latn',{weekday:'long',day:'numeric',month:'long'});
   const msg=s.done===s.total?'أتممت يومك كاملاً، تقبّل الله منك':s.done?'بارك الله في سعيك، وما تيسّر خير':'ابدأ بما تيسّر';
-  let h=`<div class="chl-day"><button data-c="prev" aria-label="اليوم السابق"${sel<=addDays(t,-30)?' disabled':''}>›</button><b>${lbl}</b><button data-c="next" aria-label="اليوم التالي"${sel>=t?' disabled':''}>‹</button></div>
-  <div class="chl-hero"><small>أنجزت</small><b class="num">${s.done}</b> <span>من <span class="num">${s.total}</span></span><div class="chl-bar"><i style="width:${s.done/s.total*100}%"></i></div><div class="chl-msg">${msg}</div></div>${scHtml(r)}${mrepStripIn()}${tdayHtml()}${resHtml()}${tallyHtml()}`;
+  /* لون مختلف لليوم المستهدف واليوم الذي قبله (طلب المؤسس 27 ديسمبر 2026): الأربعاء والخميس في هذا الشهر */
+  const tw=(()=>{try{const f=perOf(0).from,w=tdayOf(f);if(w==null)return'';const d=kdate(sel).getDay();return d===w?'T':d===(w+6)%7?'E':''}catch(e){return''}})();
+  let h=`<div class="chl-day${tw?' td'+tw:''}"><button data-c="prev" aria-label="اليوم السابق"${sel<=addDays(t,-30)?' disabled':''}>›</button><b>${lbl}${tw==='T'?' · 🎯 اليوم المستهدف':tw==='E'?' · 🌙 يوم التحضير':''}</b><button data-c="next" aria-label="اليوم التالي"${sel>=t?' disabled':''}>‹</button></div>
+  <div class="chl-hero${tw?' td'+tw:''}"><small>أنجزت</small><b class="num">${s.done}</b> <span>من <span class="num">${s.total}</span></span><div class="chl-bar"><i style="width:${s.done/s.total*100}%"></i></div><div class="chl-msg">${msg}</div></div>${scHtml(r)}${mrepStripIn()}${tdayHtml()}${resHtml()}${tallyHtml()}`;
   h+=roomsHtml(r);
   h+=`<section class="tier tzD">${diaryHtml(r)}</section><section class="tier tzH">${healthHtml(r)}</section>`;const tm=timeHtml(r);if(tm)h+=`<section class="tier tzT">${tm}</section>`;
   h+=`<button class="chl-big" data-c="report">📊 التقرير الشامل</button><button class="chl-big" data-c="ask" style="margin-top:10px;background:var(--surface);color:var(--ink);border:1px solid var(--line)">🔎 اسأل عن العلاقات</button>`;
